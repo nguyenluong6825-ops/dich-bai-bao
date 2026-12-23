@@ -10,29 +10,45 @@
 <meta name="apple-mobile-web-app-title" content="Dịch bài báo">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
-/* Layout: thanh công cụ / mục lục trái · trang giấy giữa · trợ lý phải; điện thoại xếp dọc */
-:root{--bg:#e6ebe8;--panel:#f8faf9;--fg:#17241f;--mut:#5b6b64;--line:#cbd5d0;--acc:#0f6b52;--on:#fff;--warn:#b45309;
---ui:"Be Vietnam Pro",system-ui,sans-serif;--read:"Noto Serif",Georgia,serif}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1512;--panel:#17211d;--fg:#e3ece8;--mut:#93a69d;--line:#2d3d36;--acc:#5cc6a4;--on:#06231a;--warn:#f0a648;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0e1512;--panel:#17211d;--fg:#e3ece8;--mut:#93a69d;--line:#2d3d36;--acc:#5cc6a4;--on:#06231a;--warn:#f0a648;color-scheme:dark}
-html,body{height:100%}body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--ui)}
+/* Bố cục: thanh trên · (mục lục | trang giấy | bảng trợ giúp). Màn hình đầu: chữ bên trái, hình hai trang bên phải. */
+:root{--bg:#edf1ee;--panel:#fff;--fg:#14221c;--mut:#5a6b63;--line:#d3ddd7;--acc:#0f6b52;--acc2:#0b5440;--soft:#e1eee8;--amber:#d98a1f;--on:#fff;--warn:#b45309;
+--ui:"Be Vietnam Pro",system-ui,sans-serif;--read:"Noto Serif",Georgia,serif;--r:8px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1311;--panel:#141d19;--fg:#e4eee9;--mut:#8fa399;--line:#27362f;--acc:#4fbf9b;--acc2:#6ad0ae;--soft:#183128;--amber:#f0a648;--on:#04211a;--warn:#f0a648;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1311;--panel:#141d19;--fg:#e4eee9;--mut:#8fa399;--line:#27362f;--acc:#4fbf9b;--acc2:#6ad0ae;--soft:#183128;--amber:#f0a648;--on:#04211a;--warn:#f0a648;color-scheme:dark}
+html,body{height:100%}body{background:var(--bg);color:var(--fg);font:14px/1.55 var(--ui);-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
-button,select,input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
-button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px 12px;min-height:34px}
+button{cursor:pointer;transition:background-color .15s,border-color .15s}
+button:hover:not(:disabled){background:var(--soft);border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
 button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
-:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.p:hover:not(:disabled){background:var(--acc2);border-color:var(--acc2)}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #app{height:100%;display:flex;flex-direction:column;min-height:0}
-header,#tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
-header h1{font:700 17px var(--read);margin:0 8px 0 0}
-#status{color:var(--mut);flex:1;min-width:140px}
+header,#tools{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(18px,env(safe-area-inset-right,0px)) 10px max(18px,env(safe-area-inset-left,0px))}
+#tools{padding-block:8px;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:6px}.brand svg{width:30px;height:30px;flex:none}
+header h1{font:700 18px/1.2 var(--read);margin:0;letter-spacing:-.01em}
+#status{color:var(--mut);flex:1;min-width:160px;font-size:13px}
+.grp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.grp button{border:0;border-radius:0;background:transparent;min-height:32px}
+.grp button+button,.grp span+button,.grp button+span{border-left:1px solid var(--line)}
+.grp button.p{background:var(--acc);color:var(--on)}.grp button.p+button.p{border-left-color:#fff3}
+.grp button:hover:not(:disabled){background:var(--soft)}.grp button.p:hover:not(:disabled){background:var(--acc2)}
+.grp #pno{display:flex;align-items:center;padding:0 10px;font-variant-numeric:tabular-nums;color:var(--mut);min-width:54px;justify-content:center}
+#q{min-width:170px;flex:1;max-width:260px}
 #main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
-#main.open{grid-template-columns:200px minmax(0,1fr) 340px}
-aside{background:var(--panel);overflow:auto;padding:10px max(16px,env(safe-area-inset-left,0px));min-height:0;min-width:0}
-#left{border-right:1px solid var(--line);padding-inline:10px}#right{border-left:1px solid var(--line);padding-inline:12px}
-#view{overflow:auto;min-width:0;min-height:0;padding:16px}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}.tabs button{padding:3px 8px;font-size:13px}
-.tabs button[aria-pressed=true],button[aria-pressed=true]{background:var(--acc);color:var(--on)}
-.page{position:relative;margin:0 auto 16px;background:#fff;box-shadow:0 1px 6px #0004;overflow:hidden}
+#main.open{grid-template-columns:210px minmax(0,1fr) 350px}
+aside{background:var(--panel);overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px));min-height:0;min-width:0}
+#left{border-right:1px solid var(--line);padding-inline:12px}#right{border-left:1px solid var(--line);padding-inline:14px}
+#view{overflow:auto;min-width:0;min-height:0;padding:20px}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:12px;padding:3px;background:var(--bg);border-radius:10px}
+.tabs button{padding:3px 10px;font-size:13px;min-height:28px;border:0;background:transparent;border-radius:7px}
+.tabs button:hover:not(:disabled){background:var(--soft)}
+.tabs button[aria-pressed=true],button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.tabs button[aria-pressed=true]:hover{background:var(--acc2)}
+.page{position:relative;margin:0 auto 18px;background:#fff;box-shadow:0 1px 3px #0003,0 8px 24px -8px #0003;overflow:hidden;border-radius:2px}
 .page>canvas{position:absolute;inset:0;width:100%;height:100%}
 .ov{position:absolute;left:0;top:0;transform-origin:0 0;color:#111;font-family:var(--read)}
 .box{position:absolute}.ln{position:absolute;white-space:pre;line-height:1}
@@ -40,43 +56,77 @@ aside{background:var(--panel);overflow:auto;padding:10px max(16px,env(safe-area-
 .orig .ov{display:none}
 .dim .page{filter:invert(.9) hue-rotate(180deg)}
 mark{background:#ffe27a;color:inherit}mark.term{background:#a9e4ff}mark.ask{background:#ffc2b0}mark.key{background:#c9f0a8}mark.find{background:#ffab40}mark.cur{background:#ff6d00}
-.flow{max-width:70ch;margin:0 auto;font-family:var(--read);font-size:var(--fs,17px);line-height:var(--lh,1.7);background:var(--panel);padding:24px;border:1px solid var(--line)}
+.flow{max-width:70ch;margin:0 auto;font-family:var(--read);font-size:var(--fs,17px);line-height:var(--lh,1.7);background:var(--panel);padding:32px 36px;border:1px solid var(--line);border-radius:12px}
 .flow .en{color:var(--mut)}.flow .flag{border-bottom:2px dashed var(--warn)}.flow table{border-collapse:collapse}.flow td{border:1px solid var(--line);padding:4px 8px;vertical-align:top}.flow img,.flow canvas{max-width:100%;height:auto}.tw{overflow-x:auto}
-#drop{max-width:620px;margin:8vh auto;text-align:center;border:2px dashed var(--line);border-radius:12px;padding:32px 20px;background:var(--panel)}
-#drop.over{border-color:var(--acc)}#drop h2{font:700 24px var(--read);text-wrap:balance}
-.item{display:block;width:100%;text-align:left;margin:3px 0;border:0;background:none;padding:3px 4px}
-.item:hover{background:var(--bg)}
-.thumb{width:100%;margin:4px 0;padding:2px}.thumb canvas{width:100%;display:block;background:#fff}
-.card{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}
+/* màn hình đầu */
+#drop{max-width:1040px;margin:max(2vh,8px) auto 0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,5vw,64px);align-items:center;padding:clamp(8px,4vh,48px) 0}
+#drop h2{font:700 clamp(28px,3.6vw,42px)/1.18 var(--read);letter-spacing:-.015em;text-wrap:balance;margin:0 0 14px}
+#drop .lead{font-size:16px;color:var(--mut);margin:0 0 22px;max-width:46ch}
+.dz{border:2px dashed var(--line);border-radius:14px;padding:22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--panel);transition:border-color .15s,background-color .15s}
+#drop.over .dz{border-color:var(--acc);background:var(--soft)}
+.dz b{display:block;font-size:15px}.dz small{color:var(--mut);font-size:13px}
+.dz button{min-height:42px;padding-inline:22px;font-size:15px}
+.feat{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:8px}
+.feat li{display:flex;gap:10px;align-items:baseline}.feat li:before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--amber);transform:translateY(-1px)}
+#drop .note{margin:22px 0 0;max-width:52ch}
+#lib{margin-top:14px}
+.art{width:100%;height:auto;max-height:420px}
+.art .sh{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.art .ph{fill:var(--soft)}.art .gl{fill:var(--mut);opacity:.35}.art .gv{fill:var(--fg);opacity:.7}.art .gt{fill:var(--acc)}.art .fl{fill:var(--amber)}
+.art .chip{fill:var(--mut)}.art .chipv{fill:var(--acc)}.art text{font:600 12px var(--ui);fill:var(--on)}
+.item{display:block;width:100%;text-align:left;margin:2px 0;border:0;background:none;padding:5px 8px;border-radius:6px;min-height:0}
+.item:hover{background:var(--soft)}
+.thumb{width:100%;margin:6px 0;padding:3px;border-radius:6px}.thumb canvas{width:100%;display:block;background:#fff}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;overflow-wrap:anywhere;background:var(--panel)}
 .out{white-space:pre-wrap;overflow-wrap:anywhere}.mut{color:var(--mut);font-size:13px}.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .row>input,.row>textarea{flex:1;min-width:0}textarea{width:100%}
 table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th{border:1px solid var(--line);padding:4px;text-align:left;vertical-align:top}
-#sel{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;display:flex;gap:4px;flex-wrap:wrap;max-width:min(420px,92vw);box-shadow:0 4px 14px #0005}
-@media(max-width:900px){html,body{height:auto}#app{height:auto}#main{display:block}#view{height:75vh;padding:8px 16px}#left{max-height:200px}#left,#right{border:0;border-top:1px solid var(--line)}}
+#sel{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;gap:4px;flex-wrap:wrap;max-width:min(440px,92vw);box-shadow:0 10px 30px -6px #0006}
+#sel button{min-height:30px;padding:3px 10px;font-size:13px}
+@media(max-width:900px){html,body{height:auto}#app{height:auto}#main{display:block}#view{height:75vh;padding:12px 16px}#left{max-height:200px}#left,#right{border:0;border-top:1px solid var(--line)}
+#drop{grid-template-columns:minmax(0,1fr);margin-top:0}.art{max-height:260px}#q{max-width:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <div id="app">
-<header><h1>Dịch bài báo khoa học</h1>
+<header><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0F4A3A"/><rect x="15" y="10" width="28" height="38" rx="4" fill="#fff"/><path d="M33 10l10 10h-10z" fill="#D5E0DA"/><rect x="20" y="24" width="18" height="3" rx="1.5" fill="#0F6B52"/><rect x="20" y="31" width="14" height="3" rx="1.5" fill="#9DB8AC"/><rect x="20" y="38" width="18" height="3" rx="1.5" fill="#0F6B52"/><circle cx="43" cy="44" r="11" fill="#D98A1F" stroke="#0F4A3A" stroke-width="2.5"/><text x="43" y="48.5" text-anchor="middle" font-size="12" font-weight="700" font-family="sans-serif" fill="#fff">VI</text></svg><h1>Dịch bài báo khoa học</h1></div>
 <button class="p" id="openBtn">Mở tệp PDF/DOCX</button><button id="unitBtn">Đổi đơn vị</button><input type="file" id="file" accept=".pdf,.docx" hidden>
 <select id="engine" aria-label="Bộ dịch"><option value="google">Google (miễn phí)</option><option value="chrome">Chrome trên máy</option></select>
 <span id="status" role="status"></span></header>
 <div id="tools" hidden>
-<button class="p" id="trPage">Dịch trang này</button><button class="p" id="trAll">Dịch cả bài</button><button id="stop" hidden>Dừng</button>
-<button id="mode" aria-pressed="false">Đọc liền</button><button id="single" aria-pressed="false">Lật từng trang</button>
-<button id="prev" aria-label="Trang trước">‹</button><span id="pno">1</span><button id="next" aria-label="Trang sau">›</button>
-<button id="zout" aria-label="Thu nhỏ">−</button><button id="fit">Vừa khung</button><button id="zin" aria-label="Phóng to">+</button>
-<button id="peek">Giữ để xem gốc</button><button id="dim" aria-pressed="false">Trang tối</button>
-<span id="typo" hidden><button id="fsm">A−</button> <button id="fsp">A+</button> <button id="lh">Giãn dòng</button></span>
+<div class="grp"><button class="p" id="trPage">Dịch trang này</button><button class="p" id="trAll">Dịch cả bài</button><button id="stop" hidden>Dừng</button></div>
+<div class="grp"><button id="mode" aria-pressed="false">Đọc liền</button><button id="single" aria-pressed="false">Lật từng trang</button></div>
+<div class="grp"><button id="prev" aria-label="Trang trước">‹</button><span id="pno">1</span><button id="next" aria-label="Trang sau">›</button></div>
+<div class="grp"><button id="zout" aria-label="Thu nhỏ">−</button><button id="fit">Vừa khung</button><button id="zin" aria-label="Phóng to">+</button></div>
+<div class="grp"><button id="peek">Giữ để xem gốc</button><button id="dim" aria-pressed="false">Trang tối</button></div>
+<span id="typo" class="grp" hidden><button id="fsm">A−</button><button id="fsp">A+</button><button id="lh">Giãn dòng</button></span>
 <input id="q" type="search" placeholder="Tìm trong bản dịch" aria-label="Tìm"><span id="qn" class="mut"></span>
-<button id="expPdf">Tải PDF</button><button id="expDoc">Tải DOCX</button><button id="expPpt">Tải PPT</button>
+<div class="grp"><button id="expPdf">Tải PDF</button><button id="expDoc">Tải DOCX</button><button id="expPpt">Tải PPT</button></div>
 </div>
 <div id="main">
 <aside id="left" hidden><div class="tabs"><button id="tOut" aria-pressed="true">Mục lục</button><button id="tThumb" aria-pressed="false">Trang</button></div><div id="outline"></div><div id="thumbs" hidden></div></aside>
 <div id="view">
-<div id="drop"><h2>Đọc bài nghiên cứu tiếng Anh bằng tiếng Việt</h2>
-<p>Kéo tệp PDF hoặc DOCX vào đây. Bản tiếng Việt được đặt đúng vị trí trên trang gốc; hình, bảng và công thức giữ nguyên.</p>
-<button class="p" id="openBtn2">Chọn tệp</button>
-<p class="mut">Đây là bản dịch máy, có thể sai, nhất là thuật ngữ chuyên ngành. Đoạn viền cam là nơi số liệu có vẻ lệch so với bản gốc; hãy đối chiếu trước khi trích dẫn.</p>
+<div id="drop"><div><h2>Đọc bài nghiên cứu tiếng Anh bằng tiếng Việt</h2>
+<p class="lead">Bản tiếng Việt nằm đúng vị trí trên trang gốc. Hình, bảng và công thức giữ nguyên.</p>
+<div class="dz"><button class="p" id="openBtn2">Chọn tệp</button><div><b>hoặc kéo tệp vào đây</b><small>PDF (kể cả 2 cột) hoặc DOCX</small></div></div>
+<ul class="feat"><li>Dịch cả bài hoặc từng trang, có thể dùng thuật ngữ riêng của bạn</li><li>Tóm tắt, kết quả chính và slide PowerPoint</li><li>Ghi chú, trích dẫn, thẻ nhớ và đổi đơn vị</li></ul>
+<p class="mut note">Đây là bản dịch máy, có thể sai, nhất là thuật ngữ chuyên ngành. Đoạn viền cam là nơi số liệu có vẻ lệch so với bản gốc; hãy đối chiếu trước khi trích dẫn.</p>
 <div id="lib"></div></div>
+<svg class="art" viewBox="0 0 470 340" role="img" aria-label="Hai trang giấy cùng bố cục: bản tiếng Anh phía sau, bản tiếng Việt phía trước">
+<g transform="rotate(-3 150 180)"><rect class="sh" x="24" y="40" width="250" height="270" rx="10"/>
+<rect class="gl" x="46" y="64" width="150" height="9" rx="4.5"/><rect class="gl" x="46" y="82" width="100" height="9" rx="4.5"/>
+<rect class="gl" x="46" y="112" width="96" height="6" rx="3"/><rect class="gl" x="46" y="126" width="96" height="6" rx="3"/><rect class="gl" x="46" y="140" width="80" height="6" rx="3"/><rect class="gl" x="46" y="154" width="96" height="6" rx="3"/>
+<rect class="ph" x="158" y="110" width="94" height="68" rx="6"/>
+<rect class="gl" x="46" y="198" width="206" height="6" rx="3"/><rect class="gl" x="46" y="212" width="206" height="6" rx="3"/><rect class="gl" x="46" y="226" width="150" height="6" rx="3"/>
+<rect class="gl" x="46" y="250" width="206" height="6" rx="3"/><rect class="gl" x="46" y="264" width="170" height="6" rx="3"/>
+<rect class="chip" x="40" y="14" width="34" height="20" rx="10"/><text x="57" y="28" text-anchor="middle">EN</text></g>
+<g transform="rotate(3 310 170)"><rect class="sh" x="176" y="20" width="270" height="292" rx="10"/>
+<rect class="gt" x="200" y="46" width="160" height="10" rx="5"/><rect class="gt" x="200" y="64" width="108" height="10" rx="5"/>
+<rect class="gv" x="200" y="96" width="104" height="6" rx="3"/><rect class="gv" x="200" y="110" width="104" height="6" rx="3"/><rect class="fl" x="200" y="124" width="86" height="6" rx="3"/><rect class="gv" x="200" y="138" width="104" height="6" rx="3"/>
+<rect class="ph" x="318" y="94" width="104" height="74" rx="6"/>
+<rect class="gv" x="200" y="188" width="222" height="6" rx="3"/><rect class="gv" x="200" y="202" width="222" height="6" rx="3"/><rect class="gv" x="200" y="216" width="160" height="6" rx="3"/>
+<rect class="gv" x="200" y="242" width="222" height="6" rx="3"/><rect class="gv" x="200" y="256" width="186" height="6" rx="3"/>
+<rect class="chipv" x="404" y="0" width="34" height="20" rx="10"/><text x="421" y="14" text-anchor="middle">VI</text></g>
+</svg></div>
 <div id="pages" hidden></div></div>
 <aside id="right" hidden><div class="tabs" id="rtabs"></div><div id="panel"></div></aside>
 </div></div>
