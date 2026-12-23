@@ -429,7 +429,7 @@ async function translatePage(n, signal) {
   const doc = D, out = { ...(D.tr[n] || {}) };
   const todo = D.pages[n].blocks.filter(b => !b.skip && out[b.id] == null);
   try {
-    for (let i = 0; i < todo.length; i += 3) {
+    for (let i = 0; i < todo.length; i += 1) {
       await Promise.all(todo.slice(i, i + 1).map(async b => { out[b.id] = await mt(b.text, signal); }));
       if (D !== doc) return;
       D.tr[n] = { ...out };
