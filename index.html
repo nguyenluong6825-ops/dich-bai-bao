@@ -315,7 +315,10 @@ async function getEngine() {
   chromeTr ||= await Translator.create({ sourceLanguage: "en", targetLanguage: "vi", monitor: m => m.addEventListener("downloadprogress", e => status(`Đang tải gói dịch ${Math.round(e.loaded * 100)}%…`)) });
 }
 let googleDownUntil = 0, googleErr = "";
+let lastG = 0;
 async function googlePiece(text, signal) {
+  const wait = lastG + 400 - Date.now(); lastG = Math.max(Date.now(), lastG) + 400;
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
   const tries = [
     async () => {
       const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "q=" + encodeURIComponent(text), signal });
@@ -427,7 +430,7 @@ async function translatePage(n, signal) {
   const todo = D.pages[n].blocks.filter(b => !b.skip && out[b.id] == null);
   try {
     for (let i = 0; i < todo.length; i += 3) {
-      await Promise.all(todo.slice(i, i + 3).map(async b => { out[b.id] = await mt(b.text, signal); }));
+      await Promise.all(todo.slice(i, i + 1).map(async b => { out[b.id] = await mt(b.text, signal); }));
       if (D !== doc) return;
       D.tr[n] = { ...out };
     }
