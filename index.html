@@ -314,7 +314,7 @@ async function getEngine() {
   if (!("Translator" in self)) throw new Error("Trình duyệt này chưa có bộ dịch sẵn. Dùng Chrome bản mới trên máy tính, hoặc chọn Google.");
   chromeTr ||= await Translator.create({ sourceLanguage: "en", targetLanguage: "vi", monitor: m => m.addEventListener("downloadprogress", e => status(`Đang tải gói dịch ${Math.round(e.loaded * 100)}%…`)) });
 }
-let googleDownUntil = 0;
+let googleDownUntil = 0, googleErr = "";
 async function googlePiece(text, signal) {
   const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "q=" + encodeURIComponent(text), signal });
   if (!r.ok) throw new Error("google " + r.status);
@@ -355,7 +355,7 @@ async function memoryPiece(text, signal) {
 const BACKUPS = [["Lingva", lingvaPiece], ["MyMemory", memoryPiece]];
 let backupName = "";
 async function backupPiece(text, signal) {
-  const errs = [];
+  const errs = ["Google: " + (googleErr || "đang tạm nghỉ")];
   for (const [name, fn] of BACKUPS) {
     try {
       const t = await fn(text, signal);
@@ -369,7 +369,7 @@ async function mtPiece(text, signal) {
   if ($("engine").value === "chrome") return chromeTr.translate(text, { signal });
   if (Date.now() > googleDownUntil) {
     try { return await googlePiece(text, signal); }
-    catch (e) { if (e.name === "AbortError") throw e; googleDownUntil = Date.now() + 10 * 60 * 1000; }
+    catch (e) { if (e.name === "AbortError") throw e; googleDownUntil = Date.now() + 10 * 60 * 1000; googleErr = e.message; }
   }
   return backupPiece(text, signal);
 }
