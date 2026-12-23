@@ -136,7 +136,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.4/purify.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script>
 "use strict";
@@ -1094,4 +1094,10 @@ async function buildPpt() {
 }
 $("expPpt").onclick = buildPpt;
 })();
+</script>
+<script>
+window.addEventListener("load", () => {
+  const miss = [["pdfjsLib","đọc PDF"],["mammoth","đọc DOCX"],["jspdf","tạo PDF"],["docx","tạo DOCX"],["PptxGenJS","tạo PPT"]].filter(([k]) => !window[k]).map(x => x[1]);
+  if (miss.length) document.getElementById("status").textContent = "Chưa tải được thư viện (" + miss.join(", ") + "). Kiểm tra mạng, tắt tiện ích chặn quảng cáo rồi bấm Ctrl + F5.";
+});
 </script>
