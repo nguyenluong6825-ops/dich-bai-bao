@@ -308,7 +308,105 @@ async function openFile(file) {
 
 /* ---------- dịch máy (không tốn token) ---------- */
 let chromeTr = null;
-const glossary = () => (store.get("glossary") || "").split("\n").map(l => l.split("=").map(x => x.trim())).filter(x => x[0] && x[1]).sort((a, b) => b[0].length - a[0].length);
+const BUILTIN_GLOSSARY = `plant protection product = thuốc bảo vệ thực vật
+pesticide residue = dư lượng thuốc bảo vệ thực vật
+pesticide resistance = tính kháng thuốc
+insecticide resistance = tính kháng thuốc trừ sâu
+resistance management = quản lý tính kháng thuốc
+pesticide = thuốc bảo vệ thực vật
+insecticide = thuốc trừ sâu
+fungicide = thuốc trừ bệnh
+herbicide = thuốc trừ cỏ
+acaricide = thuốc trừ nhện
+nematicide = thuốc trừ tuyến trùng
+rodenticide = thuốc trừ chuột
+molluscicide = thuốc trừ ốc
+bactericide = thuốc trừ vi khuẩn
+biopesticide = thuốc bảo vệ thực vật sinh học
+plant growth regulator = chất điều hòa sinh trưởng
+active ingredient = hoạt chất
+emulsifiable concentrate = nhũ dầu
+wettable powder = bột thấm nước
+suspension concentrate = huyền phù
+water dispersible granule = hạt phân tán trong nước
+adjuvant = chất bổ trợ
+surfactant = chất hoạt động bề mặt
+median lethal dose = liều gây chết trung bình
+toxicity = độc tính
+phytotoxicity = độc tính đối với cây trồng
+maximum residue limit = mức dư lượng tối đa
+pre-harvest interval = thời gian cách ly
+mode of action = cơ chế tác động
+systemic insecticide = thuốc trừ sâu lưu dẫn
+contact insecticide = thuốc trừ sâu tiếp xúc
+control efficacy = hiệu lực phòng trừ
+efficacy = hiệu lực
+integrated pest management = quản lý dịch hại tổng hợp
+biological control = phòng trừ sinh học
+biocontrol = phòng trừ sinh học
+pathogen = tác nhân gây bệnh
+rice blast = bệnh đạo ôn
+sheath blight = bệnh khô vằn
+bacterial leaf blight = bệnh cháy bìa lá
+brown planthopper = rầy nâu
+rice stem borer = sâu đục thân lúa
+leaf folder = sâu cuốn lá
+fall armyworm = sâu keo mùa thu
+aphid = rệp
+whitefly = bọ phấn
+thrips = bọ trĩ
+mite = nhện hại
+nematode = tuyến trùng
+weed = cỏ dại
+anthracnose = bệnh thán thư
+powdery mildew = bệnh phấn trắng
+downy mildew = bệnh sương mai
+late blight = bệnh mốc sương
+bacterial wilt = bệnh héo xanh vi khuẩn
+Fusarium wilt = bệnh héo rũ Fusarium
+root rot = bệnh thối rễ
+damping-off = bệnh chết cây con
+plant growth-promoting rhizobacteria = vi khuẩn vùng rễ thúc đẩy sinh trưởng cây trồng
+heavy metal = kim loại nặng
+cadmium = cadimi
+bioremediation = xử lý ô nhiễm bằng sinh học
+adsorption = hấp phụ
+desorption = giải hấp phụ
+absorption = hấp thụ
+soil organic matter = chất hữu cơ trong đất
+cation exchange capacity = dung tích trao đổi cation
+fertilizer = phân bón
+nitrogen = nitơ
+phosphorus = phốt pho
+potassium = kali
+grain yield = năng suất hạt
+germination = nảy mầm
+seedling = cây con
+cultivar = giống cây trồng
+photosynthesis = quang hợp
+chlorophyll = diệp lục
+transpiration = thoát hơi nước
+drought stress = stress hạn
+salinity stress = stress mặn
+abiotic stress = stress phi sinh học
+biotic stress = stress sinh học
+greenhouse = nhà kính
+hydroponics = thủy canh
+precision agriculture = nông nghiệp chính xác
+smart agriculture = nông nghiệp thông minh
+internet of things = Internet vạn vật
+minimum inhibitory concentration = nồng độ ức chế tối thiểu
+colony-forming unit = đơn vị hình thành khuẩn lạc
+phylogenetic tree = cây phát sinh chủng loại
+sequencing = giải trình tự
+polymerase chain reaction = phản ứng chuỗi polymerase (PCR)
+randomized complete block design = thiết kế khối đầy đủ ngẫu nhiên
+analysis of variance = phân tích phương sai
+standard deviation = độ lệch chuẩn
+standard error = sai số chuẩn
+statistically significant = có ý nghĩa thống kê`;
+const parseGl = t => t.split("\n").map(l => l.split("=").map(x => x.trim())).filter(x => x[0] && x[1]);
+const glossary = () => { const m = new Map(); for (const [a, b] of [...parseGl(BUILTIN_GLOSSARY), ...parseGl(store.get("glossary") || "")]) m.set(a.toLowerCase(), [a, b]); return [...m.values()].sort((a, b) => b[0].length - a[0].length); };
 async function getEngine() {
   if ($("engine").value !== "chrome") return;
   if (!("Translator" in self)) throw new Error("Trình duyệt này chưa có bộ dịch sẵn. Dùng Chrome bản mới trên máy tính, hoặc chọn Google.");
@@ -408,7 +506,7 @@ async function mt(text, signal) {
     // giữ thuật ngữ riêng bằng ký hiệu tạm; nếu bộ dịch làm hỏng ký hiệu thì dịch thường
     let src = piece; const used = [];
     for (const [en, vi] of glossary()) {
-      const re = new RegExp("\\b" + en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "gi");
+      const re = new RegExp("\\b" + en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:s|es)?\\b", "gi");
       if (re.test(src)) { src = src.replace(re, "QZ" + used.length + "Q"); used.push(vi); }
     }
     let t = await mtPiece(src, signal);
@@ -637,7 +735,7 @@ function showTab(name) {
   }
   if (name === "Thuật ngữ") {
     const t = h("textarea", { rows: 12, value: store.get("glossary") || "", placeholder: "rice blast = bệnh đạo ôn\nyield = năng suất", oninput: () => store.set("glossary", t.value) });
-    P.append(h("p", { className: "mut" }, "Mỗi dòng: tiếng Anh = tiếng Việt. Bộ dịch sẽ cố dùng đúng từ của bạn."), t,
+    P.append(h("p", { className: "mut" }, "Đã có sẵn khoảng 100 thuật ngữ thuốc BVTV, bệnh hại, đất và phân bón. Thêm từ của riêng bạn ở đây, mỗi dòng: tiếng Anh = tiếng Việt. Từ của bạn được ưu tiên hơn từ có sẵn."), t,
       h("button", { onclick: () => { D.tr = D.pages.map(() => null); D.pages.forEach((_, n) => savePage(n)); render(); outline(); translate([cur]); } }, "Dịch lại với thuật ngữ mới (xóa bản dịch cũ)"));
   }
   if (name === "Ghi chú") {
@@ -785,13 +883,20 @@ function onSelect() {
   const page = +node.dataset.p, rect = s.getRangeAt(0).getBoundingClientRect();
   const note = (cls, n = "") => { D.notes.push({ cls, text, page, note: n }); saveMeta(); bar.hidden = true; s.removeAllRanges(); refresh(page); if (tab === "Ghi chú") showTab(tab); };
   const inp = h("input", { placeholder: "Ghi chú (không bắt buộc)", style: "width:100%" });
+  const res = h("div", { style: "width:100%;font-weight:600;margin:4px 0" });
   bar.replaceChildren(...[
     h("button", { onclick: () => { const back = prompt(`Nghĩa / giải thích cho "${text}":`); if (back) { D.cards = D.cards.filter(c => c.front !== text); D.cards.push({ front: text, back }); saveMeta(); bar.hidden = true; if (tab === "Thẻ nhớ") showTab(tab); } } }, "Lưu thẻ"),
     el != null ? h("button", { onclick: () => { const v = prompt("Sửa bản dịch của đoạn này:", D.tr[page]?.[el] ?? D.pages[page].blocks[el].text); if (v?.trim()) { D.tr[page] = { ...D.tr[page], [el]: v.trim() }; savePage(page); bar.hidden = true; s.removeAllRanges(); refresh(page); } } }, "Sửa đoạn") : null,
+    h("button", { onclick: async () => {
+      const k = text.toLowerCase().replace(/(?:s|es)$/, ""), hit = glossary().find(([en]) => en.toLowerCase() === text.toLowerCase() || en.toLowerCase() === k);
+      res.textContent = hit ? hit[1] + "  (thuật ngữ có sẵn)" : "Đang dịch…";
+      if (hit) return;
+      try { await getEngine(); res.textContent = await mt(text); } catch (e) { res.textContent = e.message; }
+    } }, "Dịch"),
     h("button", { onclick: () => speak(text) }, "Đọc"),
     ...Object.entries(KIND).map(([c, l]) => h("button", { onclick: () => note(c, inp.value.trim()) }, "Tô: " + l)),
     h("button", { onclick: () => { bar.hidden = true; speechSynthesis?.cancel(); } }, "Đóng"),
-    inp].filter(Boolean));
+    res, inp].filter(Boolean));
   bar.hidden = false;
   bar.style.left = Math.max(8, Math.min(rect.left, innerWidth - 430)) + "px";
   bar.style.top = Math.max(8, Math.min(rect.bottom + 8, innerHeight - 220)) + "px";
