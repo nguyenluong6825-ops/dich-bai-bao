@@ -316,9 +316,29 @@ async function getEngine() {
 }
 let googleDownUntil = 0, googleErr = "";
 async function googlePiece(text, signal) {
-  const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "q=" + encodeURIComponent(text), signal });
-  if (!r.ok) throw new Error("google " + r.status);
-  return (await r.json())[0].map(x => x[0]).join("");
+  const tries = [
+    async () => {
+      const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "q=" + encodeURIComponent(text), signal });
+      if (!r.ok) throw new Error("google " + r.status);
+      return (await r.json())[0].map(x => x[0]).join("");
+    },
+    async () => {
+      const r = await fetch("https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=vi&q=" + encodeURIComponent(text), { signal });
+      if (!r.ok) throw new Error("google2 " + r.status);
+      const j = await r.json();
+      return j.sentences ? j.sentences.map(x => x.trans).join("") : [].concat(j).map(x => Array.isArray(x) ? x[0] : x).join("");
+    },
+    async () => {
+      const r = await fetch("https://translate.google.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=" + encodeURIComponent(text), { signal });
+      if (!r.ok) throw new Error("google3 " + r.status);
+      return (await r.json())[0].map(x => x[0]).join("");
+    }
+  ];
+  let err;
+  for (const f of tries) {
+    try { return await f(); } catch (e) { if (e.name === "AbortError") throw e; err = err || e; }
+  }
+  throw err;
 }
 const LINGVA = ["https://lingva.ml", "https://lingva.lunar.icu", "https://translate.plausibility.cloud"];
 async function lingvaPiece(text, signal) {
