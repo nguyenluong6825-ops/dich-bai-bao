@@ -314,11 +314,64 @@ async function getEngine() {
   if (!("Translator" in self)) throw new Error("Trình duyệt này chưa có bộ dịch sẵn. Dùng Chrome bản mới trên máy tính, hoặc chọn Google.");
   chromeTr ||= await Translator.create({ sourceLanguage: "en", targetLanguage: "vi", monitor: m => m.addEventListener("downloadprogress", e => status(`Đang tải gói dịch ${Math.round(e.loaded * 100)}%…`)) });
 }
+let googleDownUntil = 0;
+async function googlePiece(text, signal) {
+  const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "q=" + encodeURIComponent(text), signal });
+  if (!r.ok) throw new Error("google " + r.status);
+  return (await r.json())[0].map(x => x[0]).join("");
+}
+const LINGVA = ["https://lingva.ml", "https://lingva.lunar.icu", "https://translate.plausibility.cloud"];
+async function lingvaPiece(text, signal) {
+  let err;
+  for (const h of LINGVA) {
+    try {
+      const r = await fetch(h + "/api/v1/en/vi/" + encodeURIComponent(text), { signal });
+      if (!r.ok) throw new Error("lingva " + r.status);
+      const j = await r.json();
+      if (!j.translation) throw new Error("lingva rỗng");
+      return j.translation;
+    } catch (e) { if (e.name === "AbortError") throw e; err = e; }
+  }
+  throw err;
+}
+async function memoryPiece(text, signal) {
+  const parts = [""];
+  for (const s of text.split(/(?<=[.!?;])\s+/)) {
+    if (parts.at(-1) && parts.at(-1).length + s.length > 440) parts.push("");
+    parts[parts.length - 1] += (parts.at(-1) ? " " : "") + s;
+  }
+  const out = [];
+  for (const p of parts) {
+    for (let k = 0; k < p.length; k += 480) {
+      const q = p.slice(k, k + 480);
+      const r = await fetch("https://api.mymemory.translated.net/get?langpair=en|vi&q=" + encodeURIComponent(q), { signal });
+      const j = await r.json();
+      if (+j.responseStatus !== 200) throw new Error(/ALL AVAILABLE/i.test(j.responseDetails || j.responseData?.translatedText || "") ? "MyMemory đã hết lượt miễn phí hôm nay." : "MyMemory báo lỗi " + j.responseStatus);
+      out.push(j.responseData.translatedText);
+    }
+  }
+  return out.join(" ");
+}
+const BACKUPS = [["Lingva", lingvaPiece], ["MyMemory", memoryPiece]];
+let backupName = "";
+async function backupPiece(text, signal) {
+  const errs = [];
+  for (const [name, fn] of BACKUPS) {
+    try {
+      const t = await fn(text, signal);
+      if (backupName !== name) { backupName = name; status("Google đang chặn tạm thời, đang dùng bộ dịch dự phòng " + name + " (chất lượng có thể thấp hơn)."); }
+      return t;
+    } catch (e) { if (e.name === "AbortError") throw e; errs.push(name + ": " + e.message); }
+  }
+  throw new Error("Cả Google và các bộ dịch dự phòng đều không dùng được (" + errs.join("; ") + "). Thử đổi sang 4G, tắt Brave Shields cho trang này, hoặc chờ 15–30 phút.");
+}
 async function mtPiece(text, signal) {
   if ($("engine").value === "chrome") return chromeTr.translate(text, { signal });
-  const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }, body: "q=" + encodeURIComponent(text), signal });
-  if (!r.ok) throw new Error(r.status === 429 ? "Google tạm chặn vì gửi quá nhiều. Đợi một lúc hoặc chọn bộ dịch Chrome." : "Google Dịch lỗi " + r.status);
-  return (await r.json())[0].map(x => x[0]).join("");
+  if (Date.now() > googleDownUntil) {
+    try { return await googlePiece(text, signal); }
+    catch (e) { if (e.name === "AbortError") throw e; googleDownUntil = Date.now() + 10 * 60 * 1000; }
+  }
+  return backupPiece(text, signal);
 }
 async function mt(text, signal) {
   const pieces = [""];
@@ -375,7 +428,7 @@ async function translate(list) {
     await remember();
     const flags = $("pages").querySelectorAll(".flag").length;
     status("Đã dịch xong." + (flags ? ` ${flags} đoạn viền cam cần đối chiếu số liệu.` : ""));
-  } catch (e) { status(e.name === "AbortError" ? "Đã dừng." : /fetch|postMessage|network/i.test(e.message) ? "Không kết nối được bộ dịch. Hãy tải tệp về máy rồi mở bằng Chrome (không mở trong khung xem trước), và kiểm tra mạng." : e.message); }
+  } catch (e) { status(e.name === "AbortError" ? "Đã dừng." : /^(Failed to fetch|NetworkError|.*postMessage)/i.test(e.message) ? "Không kết nối được bộ dịch. Hãy tải tệp về máy rồi mở bằng Chrome (không mở trong khung xem trước), và kiểm tra mạng." : e.message); }
   finally { $("stop").hidden = true; $("trPage").disabled = $("trAll").disabled = false; }
 }
 
