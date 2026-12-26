@@ -937,7 +937,7 @@ const KIND = { idea: "Ý chính", term: "Thuật ngữ", ask: "Chưa hiểu", im
 const KCOL = { idea: "#ffe27a", term: "#a9e4ff", ask: "#ffc2b0", imp: "#ffb3c7", num: "#d6c4ff" };
 function onSelect() {
   const s = getSelection(), bar = $("sel");
-  const text = norm(String(s)).replace(/(\\S)-\\s(?=\\S)/g, "$1-");
+  const text = norm(String(s)).replace(/(\S)-\s(?=\S)/g, "$1-");
   const node = s.anchorNode?.parentElement?.closest("#pages [data-p]");
   if (!D || !text || !node || !s.rangeCount) { if (!bar.contains(document.activeElement)) bar.hidden = true; return; }
   const page = +node.dataset.p, rect = s.getRangeAt(0).getBoundingClientRect();
