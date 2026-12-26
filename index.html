@@ -691,7 +691,7 @@ async function paint(n) {
     const box = h("div", { className: "box" + (suspicious(b.text, vi) ? " flag" : "") });
     box.dataset.b = b.id;
     box.style.cssText = `left:${b.x - 1}px;top:${b.y - 1}px;width:${f.width + 2}px;height:${f.height + 2}px;background:${bg.css};color:${bg.dark ? "#fff" : "#111"};font-size:${f.size}px;font-weight:${b.heading ? 700 : 400}`;
-    markRanges(f.lines).forEach((frag, i) => { const l = h("div", { className: "ln" }, frag); l.style.cssText = `left:1px;top:${i * f.step + 1}px`; box.append(l, " "); });
+    markRanges(f.lines, n, b.id).forEach((frag, i) => { const l = h("div", { className: "ln" }, frag); l.style.cssText = `left:1px;top:${i * f.step + 1}px`; box.append(l, " "); });
     ov.append(box);
   }
   el.replaceChildren(c, ov);
@@ -955,7 +955,7 @@ function onSelect() {
       try { await getEngine(); res.textContent = await mt(text); } catch (e) { res.textContent = e.message; }
     } }, "Dịch"),
     h("button", { onclick: () => speak(text) }, "Đọc"),
-    ...Object.entries(KIND).map(([c, l]) => { const b = h("button", { title: "Tô màu: " + l, onclick: () => note(c, inp.value.trim()) }, l); b.style.background = KCOL[c]; b.style.color = "#14221c"; return b; }),
+    ...Object.entries(KIND).map(([c, l]) => { const b = h("button", { title: "Tô màu: " + l, onclick: () => note(c, inp.value.trim()) }, "Tô: " + l); b.style.background = KCOL[c]; b.style.color = "#14221c"; return b; }),
     h("button", { onclick: () => { bar.hidden = true; speechSynthesis?.cancel(); } }, "Đóng"),
     res, inp].filter(Boolean));
   bar.hidden = false;
