@@ -53,7 +53,7 @@ aside{background:var(--panel);overflow:auto;padding:14px max(16px,env(safe-area-
 .ov{position:absolute;left:0;top:0;transform-origin:0 0;color:#111;font-family:var(--read)}
 .box{position:absolute}.ln{position:absolute;white-space:pre;line-height:1}
 .box.flag{outline:1.5px dashed #d97706}
-.orig .ov{display:none}
+.orig .ov .box{background:transparent!important;color:transparent!important}.orig .ov mark{color:#14221c!important}
 .dim .page{filter:invert(.9) hue-rotate(180deg)}
 mark{background:#ffe27a;color:#14221c}mark[data-n]{cursor:pointer}mark.hasnote{text-decoration:underline dotted #14221c;text-underline-offset:3px}mark.hasnote::after{content:" ✎";font-size:.72em;font-weight:800;color:#174f3b;background:#fff3b0;border-radius:4px;padding:0 2px;vertical-align:super}mark.imp{background:#ffb3c7}mark.num{background:#d6c4ff}#npop{position:fixed;z-index:25;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px;width:min(320px,92vw);display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px -6px #0006}#npop[hidden]{display:none}#npop textarea{width:100%;resize:vertical}#npop .sw{display:flex;gap:6px;flex-wrap:wrap}#npop .sw button{min-height:28px;padding:2px 9px;font-size:12px;color:#14221c;border:2px solid transparent}#npop .sw button[aria-pressed=true]{border-color:var(--fg)}mark.term{background:#a9e4ff}mark.ask{background:#ffc2b0}mark.key{background:#c9f0a8}mark.find{background:#ffab40}mark.cur{background:#ff6d00}
 .flow{max-width:70ch;margin:0 auto;font-family:var(--read);font-size:var(--fs,17px);line-height:var(--lh,1.7);background:var(--panel);padding:32px 36px;border:1px solid var(--line);border-radius:12px}
@@ -685,11 +685,15 @@ async function paint(n) {
   const p = D.pages[n], ov = h("div", { className: "ov" });
   ov.style.cssText = `width:${p.w}px;height:${p.h}px;transform:scale(${scale})`;
   for (const b of p.blocks) {
-    const vi = D.tr[n]?.[b.id]; if (vi == null || b.skip || norm(vi) === b.text) continue;
-    const f = fit(p, b, norm(vi)), bg = colorAt(c, (b.x - 2) * s, (b.y - 1) * s);
-    const box = h("div", { className: "box" + (suspicious(b.text, vi) ? " flag" : "") });
+    if (b.skip) continue;
+    const vi = D.tr[n]?.[b.id], translated = vi != null && norm(vi) !== b.text;
+    const displayText = translated ? norm(vi) : b.text;
+    if (!displayText) continue;
+    const f = fit(p, b, displayText);
+    const bg = translated ? colorAt(c, (b.x - 2) * s, (b.y - 1) * s) : { css: "transparent", dark: false };
+    const box = h("div", { className: "box" + (translated && suspicious(b.text, vi) ? " flag" : "") });
     box.dataset.b = b.id;
-    box.style.cssText = `left:${b.x - 1}px;top:${b.y - 1}px;width:${f.width + 2}px;height:${f.height + 2}px;background:${bg.css};color:${bg.dark ? "#fff" : "#111"};font-size:${f.size}px;font-weight:${b.heading ? 700 : 400}`;
+    box.style.cssText = `left:${b.x - 1}px;top:${b.y - 1}px;width:${f.width + 2}px;height:${f.height + 2}px;background:${bg.css};color:${translated ? (bg.dark ? "#fff" : "#111") : "transparent"};font-size:${f.size}px;font-weight:${b.heading ? 700 : 400}`;
     markRanges(f.lines, n, b.id).forEach((frag, i) => { const l = h("div", { className: "ln" }, frag); l.style.cssText = `left:1px;top:${i * f.step + 1}px`; box.append(l, " "); });
     ov.append(box);
   }
