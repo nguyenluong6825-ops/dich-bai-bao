@@ -39,7 +39,7 @@ header h1{font:700 18px/1.2 var(--read);margin:0;letter-spacing:-.01em}
 .grp #pno{display:flex;align-items:center;padding:0 10px;font-variant-numeric:tabular-nums;color:var(--mut);min-width:54px;justify-content:center}
 #q{min-width:170px;flex:1;max-width:260px}
 #main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
-#main.open{grid-template-columns:210px minmax(0,1fr) 350px}
+#main.open{grid-template-columns:210px minmax(0,1fr) 350px}#main.open #left{grid-column:1}#main.open #view{grid-column:2}#main.open #right{grid-column:3}#main.open.noL{grid-template-columns:0 minmax(0,1fr) 350px}#main.open.noR{grid-template-columns:210px minmax(0,1fr) 0}#main.open.noL.noR{grid-template-columns:0 minmax(0,1fr) 0}#main.noL #left,#main.noR #right{display:none}
 aside{background:var(--panel);overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px));min-height:0;min-width:0}
 #left{border-right:1px solid var(--line);padding-inline:12px}#right{border-left:1px solid var(--line);padding-inline:14px}
 #view{overflow:auto;min-width:0;min-height:0;padding:20px}
@@ -97,6 +97,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 <div class="grp"><button id="mode" aria-pressed="false">Đọc liền</button><button id="single" aria-pressed="false">Lật từng trang</button></div>
 <div class="grp"><button id="prev" aria-label="Trang trước">‹</button><span id="pno">1</span><button id="next" aria-label="Trang sau">›</button></div>
 <div class="grp"><button id="zout" aria-label="Thu nhỏ">−</button><button id="fit">Vừa khung</button><button id="zin" aria-label="Phóng to">+</button></div>
+<div class="grp"><button id="togL" title="Ẩn/hiện cột mục lục bên trái">Ẩn mục lục</button><button id="togR" title="Ẩn/hiện cột tóm tắt, ghi chú bên phải">Ẩn ghi chú</button></div>
 <div class="grp"><button id="peek">Giữ để xem gốc</button><button id="dim" aria-pressed="false">Trang tối</button></div>
 <span id="typo" class="grp" hidden><button id="fsm">A−</button><button id="fsp">A+</button><button id="lh">Giãn dòng</button></span>
 <input id="q" type="search" placeholder="Tìm trong bản dịch" aria-label="Tìm"><span id="qn" class="mut"></span>
@@ -298,7 +299,7 @@ async function openFile(file) {
     Object.assign(doc, { tr: [], notes: meta.notes || [], cards: meta.cards || [], ai: meta.ai || {}, keys: meta.keys || [], chat: [] });
     for (let n = 0; n < doc.pages.length; n++) doc.tr[n] = (await load(`p_${doc.id}_${n}`))?.t || null;
     D = doc; cur = 0; hits = []; flowMode = !!doc.docx;
-    $("main").classList.add("open"); $("drop").hidden = true; $("pages").hidden = $("tools").hidden = $("left").hidden = $("right").hidden = false;
+    $("main").classList.add("open"); panels(); $("drop").hidden = true; $("pages").hidden = $("tools").hidden = $("left").hidden = $("right").hidden = false;
     for (const i of ["mode", "expPdf", "peek", "dim"]) $(i).hidden = !!D.docx;
     fitWidth(); buildSide(); showTab("Tóm tắt");
     const done = D.tr.filter(Boolean).length;
@@ -977,6 +978,14 @@ $("prev").onclick = () => goPage(cur - 1);
 $("next").onclick = () => goPage(cur + 1);
 $("zin").onclick = () => { if (flowMode) fs += 1; else scale *= 1.15; render(); goPage(cur); };
 $("zout").onclick = () => { if (flowMode) fs -= 1; else scale /= 1.15; render(); goPage(cur); };
+const panels = () => {
+  const m = $("main"), L = !!store.get("dbb:hideL"), R = !!store.get("dbb:hideR");
+  m.classList.toggle("noL", L); m.classList.toggle("noR", R);
+  $("togL").textContent = L ? "Hiện mục lục" : "Ẩn mục lục"; $("togR").textContent = R ? "Hiện ghi chú" : "Ẩn ghi chú";
+  setTimeout(() => $("fit")?.click(), 50);
+};
+$("togL").onclick = () => { store.set("dbb:hideL", !store.get("dbb:hideL")); panels(); };
+$("togR").onclick = () => { store.set("dbb:hideR", !store.get("dbb:hideR")); panels(); };
 $("fit").onclick = () => { fitWidth(); goPage(cur); };
 $("fsp").onclick = () => { fs += 1; render(); };
 $("fsm").onclick = () => { fs = Math.max(12, fs - 1); render(); };
