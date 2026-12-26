@@ -954,7 +954,33 @@ function onSelect() {
  const same=x=>x.page===page&&(x.blockId??null)===el&&norm(x.text).toLowerCase()===text.toLowerCase();
  const finish=()=>{saveMeta();bar.hidden=true;s.removeAllRanges();refresh(page);if(tab==="Ghi chú")showTab(tab);};
  const paint=cls=>{let x=D.notes.find(same);if(x)x.cls=cls;else D.notes.push({cls,text,page,blockId:el,note:""});finish();};
- const remove=()=>{const n=D.notes.length;D.notes=D.notes.filter(x=>!same(x));if(n===D.notes.length){status("Đoạn này chưa có highlight.");return;}finish();status("Đã xóa highlight.");};
+ const remove=()=>{
+  const selected=norm(text).toLowerCase();
+  let changed=false;
+  const next=[];
+  for(const x of D.notes){
+    if(x.page!==page||(x.blockId??null)!==el){next.push(x);continue;}
+    const original=String(x.text||""), source=norm(original), low=source.toLowerCase();
+    let a=-1,b=-1;
+    const at=low.indexOf(selected);
+    if(selected && at>=0){a=at;b=at+selected.length;}
+    else if(selected && selected.includes(low)){a=0;b=source.length;}
+    else {
+      const max=Math.min(low.length,selected.length);
+      for(let k=max;k>0;k--){
+        if(low.slice(-k)===selected.slice(0,k)){a=low.length-k;b=low.length;break;}
+        if(selected.slice(-k)===low.slice(0,k)){a=0;b=k;break;}
+      }
+    }
+    if(a<0||b<=a){next.push(x);continue;}
+    changed=true;
+    const before=source.slice(0,a).trim(), after=source.slice(b).trim();
+    if(before) next.push({...x,text:before});
+    if(after) next.push({...x,text:after,note:before?"":(x.note||"")});
+  }
+  if(!changed){status("Phần văn bản bạn chọn không giao với highlight nào.");return;}
+  D.notes=next;finish();status("Đã xóa màu trong đúng phạm vi bạn chọn; phần còn lại vẫn được giữ.");
+};
  const act=(label,fn,cls="")=>h("button",{className:cls,onclick:fn},label);
  const pal=h("div",{className:"sel-palette"},...Object.entries(KIND).map(([k,v])=>{const b=h("button",{onclick:()=>paint(k)},v);b.style.background=KCOL[k];b.style.color="#14221c";return b;}));
  bar.replaceChildren(
