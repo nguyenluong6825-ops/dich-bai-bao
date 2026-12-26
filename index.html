@@ -82,7 +82,7 @@ mark{background:#ffe27a;color:#14221c}mark[data-n]{cursor:pointer}mark.hasnote{t
 .row>input,.row>textarea{flex:1;min-width:0}textarea{width:100%}
 table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th{border:1px solid var(--line);padding:4px;text-align:left;vertical-align:top}
 #sel{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;gap:4px;flex-wrap:wrap;max-width:min(440px,92vw);box-shadow:0 10px 30px -6px #0006}
-#sel button{min-height:30px;padding:3px 10px;font-size:13px}
+#sel{width:min(460px,calc(100vw - 16px));gap:6px;padding:10px}#sel button{min-height:34px;padding:5px 10px;font-size:13px;border-radius:8px}#sel input{flex:1 1 100%;min-width:0}#sel mark{display:block;width:100%;padding:5px 8px;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
 @media(max-width:900px){html,body{height:auto}#app{height:auto}#main{display:block}#view{height:75vh;padding:12px 16px}#left{max-height:200px}#left,#right{border:0;border-top:1px solid var(--line)}
 #drop{grid-template-columns:minmax(0,1fr);margin-top:0}.art{max-height:260px}#q{max-width:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -624,11 +624,11 @@ function fit(p, b, text) {
 }
 
 /* ---------- đánh dấu ---------- */
-function markRanges(lines) {
+function markRanges(lines, pageNo, blockId) {
   const joined = lines.join(" "), low = joined.toLowerCase();
   const spans = [];
   const add = (needle, cls, idx) => { const n = norm(needle || "").toLowerCase(); if (n.length < 2) return; for (let i = low.indexOf(n); i >= 0; i = low.indexOf(n, i + n.length)) spans.push([i, i + n.length, cls, idx]); };
-  D.notes.forEach((x, k) => add(x.text, x.cls, k)); D.keys.forEach(x => add(x, "key"));
+  D.notes.forEach((x, k) => { if ((x.page ?? pageNo) === pageNo && (x.blockId == null || x.blockId === blockId)) add(x.text, x.cls, k); }); D.keys.forEach(x => add(x, "key"));
   const q = $("q").value.trim(); if (q) add(q, "find");
   let at = 0;
   return lines.map(l => {
@@ -713,8 +713,8 @@ function flowPage(n) {
   const fill = (el, b) => {
     const t = !b.skip && vi(b) != null ? norm(vi(b)) : b.text;
     const parts = b.heading || t.length < 420 ? [t] : chunkText(t);
-    if (parts.length === 1) el.replaceChildren(...markRanges([t])[0]);
-    else el.replaceChildren(...markRanges(parts).map(ns => h("span", { className: "part" }, ...ns)));
+    if (parts.length === 1) el.replaceChildren(...markRanges([t], n, b.id)[0]);
+    else el.replaceChildren(...markRanges(parts, n, b.id).map(ns => h("span", { className: "part" }, ...ns)));
     el.classList.toggle("en", vi(b) == null && !b.skip);
     el.classList.toggle("flag", vi(b) != null && suspicious(b.text, vi(b)));
     el.dataset.b = b.id;
@@ -799,7 +799,7 @@ function showTab(name) {
   }
   if (name === "Ghi chú") {
     P.append(h("p", { className: "mut" }, "Bôi đen chữ trên bản dịch để tô màu và ghi chú."));
-    D.notes.forEach((x, i) => P.append(h("div", { className: "card" }, h("mark", { className: x.cls }, x.text), x.note ? h("p", {}, x.note) : null, h("div", { className: "row" }, h("button", { onclick: () => goPage(x.page) }, `Trang ${x.page + 1}`), h("button", { onclick: () => { D.notes.splice(i, 1); saveMeta(); render(); showTab(name); } }, "Xóa")))));
+    D.notes.forEach((x, i) => P.append(h("div", { className: "card" }, h("mark", { className: x.cls }, x.text), h("p", { className: "mut" }, `Vị trí: trang ${x.page + 1}${x.blockId != null ? ` · đoạn ${x.blockId + 1}` : " · chưa xác định đoạn"}`), x.note ? h("p", {}, x.note) : h("p", { className: "mut" }, "Chưa có nội dung ghi chú."), h("div", { className: "row" }, h("button", { className: "p", onclick: () => goPage(x.page, x.blockId) }, "Đến vị trí đã đánh dấu"), h("button", { onclick: () => { D.notes.splice(i, 1); saveMeta(); render(); showTab(name); } }, "Xóa")))));
     if (D.notes.length) P.append(h("button", { onclick: () => download("ghi-chu.txt", D.notes.map(x => `[${KIND[x.cls]}] Trang ${x.page + 1}: ${x.text}${x.note ? "\n  Ghi chú: " + x.note : ""}`).join("\n\n")) }, "Tải ghi chú"));
   }
   if (name === "Trích dẫn") citeTab(P);
@@ -942,7 +942,7 @@ function onSelect() {
   if (!D || !text || !node) { if (!bar.contains(document.activeElement)) bar.hidden = true; return; }
   const page = +node.dataset.p, rect = s.getRangeAt(0).getBoundingClientRect();
   const blk = s.anchorNode?.parentElement?.closest("[data-b]"), el = blk ? +blk.dataset.b : null;
-  const note = (cls, n = "") => { D.notes.push({ cls, text, page, note: n }); saveMeta(); bar.hidden = true; s.removeAllRanges(); refresh(page); if (tab === "Ghi chú") showTab(tab); };
+  const note = (cls, n = "") => { D.notes.push({ cls, text, page, blockId: el, note: n }); saveMeta(); bar.hidden = true; s.removeAllRanges(); refresh(page); if (tab === "Ghi chú") showTab(tab); };
   const inp = h("input", { placeholder: "Ghi chú (không bắt buộc)", style: "width:100%" });
   const res = h("div", { style: "width:100%;font-weight:600;margin:4px 0" });
   bar.replaceChildren(...[
@@ -955,7 +955,7 @@ function onSelect() {
       try { await getEngine(); res.textContent = await mt(text); } catch (e) { res.textContent = e.message; }
     } }, "Dịch"),
     h("button", { onclick: () => speak(text) }, "Đọc"),
-    ...Object.entries(KIND).map(([c, l]) => h("button", { onclick: () => note(c, inp.value.trim()) }, "Tô: " + l)),
+    ...Object.entries(KIND).map(([c, l]) => { const b = h("button", { title: "Tô màu: " + l, onclick: () => note(c, inp.value.trim()) }, l); b.style.background = KCOL[c]; b.style.color = "#14221c"; return b; }),
     h("button", { onclick: () => { bar.hidden = true; speechSynthesis?.cancel(); } }, "Đóng"),
     res, inp].filter(Boolean));
   bar.hidden = false;
