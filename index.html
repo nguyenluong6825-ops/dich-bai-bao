@@ -55,7 +55,7 @@ aside{background:var(--panel);overflow:auto;padding:14px max(16px,env(safe-area-
 .box.flag{outline:1.5px dashed #d97706}
 .orig .ov{display:none}
 .dim .page{filter:invert(.9) hue-rotate(180deg)}
-mark{background:#ffe27a;color:inherit}mark.term{background:#a9e4ff}mark.ask{background:#ffc2b0}mark.key{background:#c9f0a8}mark.find{background:#ffab40}mark.cur{background:#ff6d00}
+mark{background:#ffe27a;color:#14221c}mark[data-n]{cursor:pointer}mark.hasnote{text-decoration:underline dotted #14221c;text-underline-offset:3px}mark.imp{background:#ffb3c7}mark.num{background:#d6c4ff}#npop{position:fixed;z-index:25;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px;width:min(320px,92vw);display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px -6px #0006}#npop[hidden]{display:none}#npop textarea{width:100%;resize:vertical}#npop .sw{display:flex;gap:6px;flex-wrap:wrap}#npop .sw button{min-height:28px;padding:2px 9px;font-size:12px;color:#14221c;border:2px solid transparent}#npop .sw button[aria-pressed=true]{border-color:var(--fg)}mark.term{background:#a9e4ff}mark.ask{background:#ffc2b0}mark.key{background:#c9f0a8}mark.find{background:#ffab40}mark.cur{background:#ff6d00}
 .flow{max-width:70ch;margin:0 auto;font-family:var(--read);font-size:var(--fs,17px);line-height:var(--lh,1.7);background:var(--panel);padding:32px 36px;border:1px solid var(--line);border-radius:12px}
 .flow{text-align:left;hyphens:auto}.flow p{margin:0 0 1.1em}.flow h3{margin:1.6em 0 .6em;line-height:1.35}.flow .part{display:block;margin:0 0 .75em}.flow .part:last-child{margin-bottom:0}.flow .en{color:var(--mut)}.flow .flag{border-bottom:2px dashed var(--warn)}.flow table{border-collapse:collapse}.flow td{border:1px solid var(--line);padding:4px 8px;vertical-align:top}.flow img,.flow canvas{max-width:100%;height:auto}.tw{overflow-x:auto}
 /* màn hình đầu */
@@ -133,6 +133,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 <aside id="right" hidden><div class="tabs" id="rtabs"></div><div id="panel"></div></aside>
 </div></div>
 <div id="sel" hidden></div>
+<div id="npop" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -626,16 +627,20 @@ function fit(p, b, text) {
 function markRanges(lines) {
   const joined = lines.join(" "), low = joined.toLowerCase();
   const spans = [];
-  const add = (needle, cls) => { const n = norm(needle || "").toLowerCase(); if (n.length < 2) return; for (let i = low.indexOf(n); i >= 0; i = low.indexOf(n, i + n.length)) spans.push([i, i + n.length, cls]); };
-  D.notes.forEach(x => add(x.text, x.cls)); D.keys.forEach(x => add(x, "key"));
+  const add = (needle, cls, idx) => { const n = norm(needle || "").toLowerCase(); if (n.length < 2) return; for (let i = low.indexOf(n); i >= 0; i = low.indexOf(n, i + n.length)) spans.push([i, i + n.length, cls, idx]); };
+  D.notes.forEach((x, k) => add(x.text, x.cls, k)); D.keys.forEach(x => add(x, "key"));
   const q = $("q").value.trim(); if (q) add(q, "find");
   let at = 0;
   return lines.map(l => {
     const frag = []; let pos = 0;
-    const own = spans.map(([a, b, c]) => [Math.max(0, a - at), Math.min(l.length, b - at), c]).filter(([a, b]) => a < b).sort((x, y) => (y[2] === "find") - (x[2] === "find"));
-    const cls = Array(l.length).fill("");
-    for (const [a, b, c] of own) for (let i = a; i < b; i++) cls[i] ||= c;
-    for (let i = 1; i <= l.length; i++) if (i === l.length || cls[i] !== cls[pos]) { const t = l.slice(pos, i); frag.push(cls[pos] ? h("mark", { className: cls[pos] }, t) : t); pos = i; }
+    const own = spans.map(([a, b, c, k]) => [Math.max(0, a - at), Math.min(l.length, b - at), c, k]).filter(([a, b]) => a < b).sort((x, y) => (y[2] === "find") - (x[2] === "find"));
+    const cls = Array(l.length).fill(""), idx = Array(l.length).fill(null);
+    for (const [a, b, c, k] of own) for (let i = a; i < b; i++) if (!cls[i]) { cls[i] = c; idx[i] = k; }
+    for (let i = 1; i <= l.length; i++) if (i === l.length || cls[i] !== cls[pos] || idx[i] !== idx[pos]) {
+      const t = l.slice(pos, i), k = idx[pos];
+      if (cls[pos]) { const m = h("mark", { className: cls[pos] + (k != null && D.notes[k]?.note ? " hasnote" : "") }, t); if (k != null) m.dataset.n = k; frag.push(m); } else frag.push(t);
+      pos = i;
+    }
     at += l.length + 1; return frag;
   });
 }
@@ -928,7 +933,8 @@ function citeTab(P) {
 }
 
 /* ---------- thanh chọn chữ ---------- */
-const KIND = { idea: "Ý chính", term: "Thuật ngữ", ask: "Chưa hiểu" };
+const KIND = { idea: "Ý chính", term: "Thuật ngữ", ask: "Chưa hiểu", imp: "Quan trọng", num: "Số liệu" };
+const KCOL = { idea: "#ffe27a", term: "#a9e4ff", ask: "#ffc2b0", imp: "#ffb3c7", num: "#d6c4ff" };
 function onSelect() {
   const s = getSelection(), bar = $("sel");
   const text = norm(String(s)).replace(/(\S)-\s(?=\S)/g, "$1-");
@@ -1061,6 +1067,23 @@ $("view").addEventListener("scroll", () => {
   const top = $("view").getBoundingClientRect().top + 80;
   for (const s of $("pages").querySelectorAll("section[data-p]")) if (s.getBoundingClientRect().bottom > top) { cur = +s.dataset.p; $("pno").textContent = `${cur + 1}/${D.pages.length}`; savePosSoon(); break; }
 }, { passive: true });
+document.addEventListener("click", e => {
+  const pop = $("npop"), m = e.target.closest?.("#pages mark[data-n]");
+  if (!m) { if (!pop.hidden && !pop.contains(e.target)) { pop.hidden = true; } return; }
+  if (!D || String(getSelection()).trim()) return;
+  const i = +m.dataset.n, x = D.notes[i]; if (!x) return;
+  const done = () => { pop.hidden = true; refresh(x.page); if (tab === "Ghi chú") showTab(tab); };
+  const ta = h("textarea", { rows: 3, placeholder: "Viết ghi chú ở đây" }); ta.value = x.note || "";
+  ta.oninput = () => { x.note = ta.value.trim(); saveMeta(); };
+  const sw = h("div", { className: "sw" }, ...Object.entries(KIND).map(([c, l]) => { const b = h("button", { textContent: l, title: "Đổi màu tô" }); b.style.background = KCOL[c]; b.setAttribute("aria-pressed", x.cls === c); b.onclick = () => { x.cls = c; saveMeta(); [...sw.children].forEach(y => y.setAttribute("aria-pressed", y === b)); refresh(x.page); }; return b; }));
+  pop.replaceChildren(h("div", { style: "font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, "“" + x.text + "”"), sw, ta,
+    h("div", { className: "row" }, h("button", { className: "p", onclick: done }, "Xong"), h("button", { onclick: () => { D.notes.splice(i, 1); saveMeta(); done(); } }, "Bỏ tô màu")));
+  pop.hidden = false;
+  const r = m.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - 336)) + "px";
+  pop.style.top = Math.max(8, Math.min(r.bottom + 8, innerHeight - pop.offsetHeight - 8)) + "px";
+  ta.focus();
+});
 document.addEventListener("pointerup", e => { if (!$("sel").contains(e.target)) setTimeout(onSelect, 10); });
 $("expPdf").onclick = () => exportPdf().catch(e => status("Không tạo được PDF: " + e.message));
 $("expDoc").onclick = () => exportDocx().catch(e => status("Không tạo được DOCX: " + e.message));
