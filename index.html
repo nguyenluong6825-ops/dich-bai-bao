@@ -842,27 +842,50 @@ async function autoCite(typedDoi) {
   doc.citing = false;
   if (D === doc) { saveMeta(); if (tab === "Trích dẫn") showTab(tab); }
 }
-/* ---------- tóm tắt trích chọn (không AI) ---------- */
-const STOP = new Set("the a an of in on to and or for with by from at as is are was were be been this that these those it its their we our which was can may also than into between using used not have has had".split(" "));
+/* ---------- tóm tắt trích chọn tại máy (không dùng AI/API) ---------- */
+const STOP = new Set("the a an of in on to and or for with by from at as is are was were be been this that these those it its their we our which can may also than into between using used not have has had".split(" "));
 function sentences() {
-  const out = []; let kind = "intro", title = "Mở đầu", started = false;
-  const kindOf = t => /abstract/i.test(t) ? "abstract" : /introduction|background/i.test(t) ? "intro" : /conclu/i.test(t) ? "conclusion" : /result|discussion/i.test(t) ? "result" : /method|material|experimental/i.test(t) ? "method" : /reference|acknowledg|funding|conflict|author contrib/i.test(t) ? "skip" : null;
+  const out = [];
+  let kind = "intro", title = "Mở đầu";
+  const rules = [
+    ["abstract", /\babstract\b|tóm tắt/i],
+    ["intro", /\bintroduction\b|\bbackground\b|đặt vấn đề|giới thiệu/i],
+    ["method", /\bmaterials?\s+and\s+methods?\b|\bmethods?\b|\bmethodology\b|\bexperimental\s+(design|procedure)\b|vật liệu và phương pháp|đối tượng và phương pháp|phương pháp nghiên cứu/i],
+    ["result", /\bresults?\b|\bdiscussion\b|\bfindings?\b|kết quả|thảo luận/i],
+    ["conclusion", /\bconclusions?\b|\bconcluding\s+remarks\b|kết luận/i],
+    ["skip", /\breferences\b|\backnowledg(e)?ments?\b|\bfunding\b|\bconflict(s)?\s+of\s+interest\b|\bsupplementary\b|tài liệu tham khảo/i]
+  ];
+  const kindOf = t => rules.find(([, re]) => re.test(t))?.[0] || null;
   D.pages.forEach((p, n) => p.blocks.forEach(b => {
-    let text = b.text;
-    const lead = text.replace(/^(a\s+b\s+s\s+t\s+r\s+a\s+c\s+t)/i, "Abstract").match(/^(\d+(\.\d+)*\.?\s*)?(abstract|introduction|conclusions?|results( and discussion)?|discussion|materials? and methods|methods|references)\b\s*[:.—–-]?\s*/i);
-    if (b.heading || (lead && text.length < 60)) { const k = kindOf(text); if (k) kind = k; title = text; started ||= !!k; return; }
-    if (lead && /[:.—–-]\s*$/.test(lead[0])) { kind = kindOf(lead[3]); title = lead[3]; started = true; text = text.slice(lead[0].length); }
+    let text = b.text || "";
+    const clean = text.trim();
+    const lead = clean.match(/^(?:\d+(?:\.\d+)*\.?\s*)?(abstract|introduction|background|conclusions?|results?(?:\s+and\s+discussion)?|discussion|materials?\s+and\s+methods?|methods?|methodology|references|tóm tắt|đặt vấn đề|giới thiệu|vật liệu và phương pháp|đối tượng và phương pháp|phương pháp nghiên cứu|kết quả|thảo luận|kết luận)\b\s*[:.—–-]?\s*/i);
+    if (b.heading || (lead && clean.length < 100)) {
+      const k = kindOf(clean);
+      if (k) { kind = k; title = clean; }
+      return;
+    }
+    if (lead) {
+      const k = kindOf(lead[1]);
+      if (k) { kind = k; title = lead[1]; text = clean.slice(lead[0].length); }
+    }
     if (b.skip || kind === "skip" || text.length < 80) return;
-    for (const s of text.split(/(?<=[.!?])\s+(?=[A-Z(])/)) if (s.length > 50 && s.length < 500 && !out.some(o => o.s === s) && !/^(fig|table)|@|©|https?:/i.test(s)) out.push({ s, kind, title, n, b: b.id, i: out.length });
+    const parts = text.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ỹ(])/);
+    for (const raw of parts) {
+      const s = raw.trim();
+      if (s.length < 55 || s.length > 650 || out.some(o => o.s === s) || /^(fig(?:ure)?|table)\b|@|©|https?:/i.test(s)) continue;
+      out.push({ s, kind, title, n, b: b.id, i: out.length });
+    }
   }));
   const freq = {};
-  const words = s => (s.toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !STOP.has(w));
+  const words = s => (s.toLowerCase().match(/[a-z]{3,}|\p{L}{3,}/gu) || []).filter(w => !STOP.has(w));
   out.forEach(x => words(x.s).forEach(w => freq[w] = (freq[w] || 0) + 1));
   out.forEach(x => {
     const w = words(x.s);
     x.score = w.reduce((t, k) => t + freq[k], 0) / (w.length + 6);
-    if (/\b(aim|objective|purpose|this (study|work|paper|research)|we (show|found|propose|investigat|evaluat))/i.test(x.s)) x.score *= 1.8;
-    if (/\b(conclu|significant|results? (show|indicat|demonstrat|suggest)|therefore|highest|maximum|efficien)/i.test(x.s)) x.score *= 1.5;
+    if (/\b(aim|objective|purpose|this (study|work|paper|research)|we (show|found|propose|investigat|evaluat)|mục tiêu|nghiên cứu này)\b/i.test(x.s)) x.score *= 1.8;
+    if (/\b(conclu|significant|results? (show|indicat|demonstrat|suggest)|therefore|highest|maximum|efficien|kết quả cho thấy|cho thấy|kết luận)\b/i.test(x.s)) x.score *= 1.6;
+    if (/\b\d+(?:[.,]\d+)?\s*(%|mg|g|kg|µm|μm|ppm|ha|°c|days?|weeks?|months?)\b/i.test(x.s)) x.score *= 1.2;
     if (x.kind === "abstract" || x.kind === "conclusion") x.score *= 1.5;
   });
   return out;
@@ -870,19 +893,19 @@ function sentences() {
 const topN = (list, n) => [...list].sort((a, b) => b.score - a.score).slice(0, n).sort((a, b) => a.i - b.i);
 function pickSummary() {
   const all = sentences(), of = (...k) => all.filter(x => k.includes(x.kind));
-  const aim = all.filter(x => ["abstract", "intro"].includes(x.kind) && /\b(aim|objective|purpose|this (study|work|paper|research)|problem|however)/i.test(x.s));
-  const titles = [...new Set(all.map(x => x.title))];
+  const aim = all.filter(x => ["abstract", "intro"].includes(x.kind) && /\b(aim|objective|purpose|this (study|work|paper|research)|problem|mục tiêu|nghiên cứu này|nhằm|để đánh giá)\b/i.test(x.s));
+  const titles = [...new Set(all.filter(x => x.kind !== "skip").map(x => x.title))];
   return [
-    ["Ý chính", topN(all, 5)],
-    ["Vấn đề nghiên cứu", topN(aim.length ? aim : of("abstract", "intro"), 2)],
-    ["Phương pháp", topN(of("method"), 3)],
-    ["Kết quả chính", topN(of("result", "conclusion"), 3)],
-    ["Hạn chế và đề xuất", topN(all.filter(x => /\b(limitation|further (research|stud|work)|future (research|stud|work)|remains? (unclear|unknown)|should be (studied|investigated))/i.test(x.s)), 2)],
-    ...titles.map(t => ["Mục: " + t, topN(all.filter(x => x.title === t), 2)])
+    ["Ý chính", topN(of("abstract", "conclusion", "result").length ? of("abstract", "conclusion", "result") : all, 5)],
+    ["Vấn đề và mục tiêu", topN(aim.length ? aim : of("abstract", "intro"), 3)],
+    ["Đối tượng và phương pháp", topN(of("method"), 5)],
+    ["Kết quả chính", topN(of("result", "conclusion"), 5)],
+    ["Hạn chế và hướng nghiên cứu", topN(all.filter(x => /\b(limitation|further (research|stud|work)|future (research|stud|work)|remains? (unclear|unknown)|should be (studied|investigated)|hạn chế|nghiên cứu tiếp theo)\b/i.test(x.s)), 3)],
+    ...titles.filter(t => t && !/^(mở đầu|introduction)$/i.test(t)).map(t => ["Mục: " + t, topN(all.filter(x => x.title === t), 2)])
   ];
 }
 function pickResults() {
-  const found = sentences().filter(x => ["abstract", "result", "conclusion"].includes(x.kind) && /\d\s*%|\bp\s*[<=>≤]\s*0?\.\d|R²|\d\s*(mg|g|µM|μM|ppm|t\/ha|fold|times)\b|\bsignificant|\bconclu/i.test(x.s));
+  const found = sentences().filter(x => ["abstract", "result", "conclusion"].includes(x.kind) && (/\d\s*%|\bp\s*[<=>≤]\s*0?\.\d|R²|\d\s*(mg|g|kg|µM|μM|ppm|t\/ha|fold|times|°c|days?)\b|\bsignificant|\bconclu/i.test(x.s) || /kết quả|cho thấy|đạt được|cao hơn|thấp hơn/i.test(x.s)));
   return [["Kết quả chính", topN(found, 15)]];
 }
 function summaryTab(P, key, label, pick, hint) {
@@ -890,7 +913,7 @@ function summaryTab(P, key, label, pick, hint) {
   const draw = () => host.replaceChildren(...(doc.ai[key] || []).map(([name, items]) => h("div", {}, h("h3", {}, name.startsWith("Mục: ") ? "Mục: " + (items[0]?.head || name.slice(5)) : name),
     items.length ? h("ul", { style: "padding-left:18px" }, items.map(x => h("li", {}, x.vi + " ", h("button", { style: "padding:0 6px;font-size:12px", onclick: () => goPage(x.n, x.b) }, "tr." + (x.n + 1))))) : h("p", { className: "mut" }, "Không tìm thấy trong bài."))));
   const btn = h("button", { className: "p", onclick: async () => {
-    btn.disabled = true; btn.textContent = "Đang dịch…";
+    btn.disabled = true; btn.textContent = "Đang xử lý…";
     try {
       await getEngine();
       const seen = new Map(), tr = async s => { if (!seen.has(s)) seen.set(s, await mt(s)); return seen.get(s); };
@@ -903,7 +926,7 @@ function summaryTab(P, key, label, pick, hint) {
         doc.ai[key] = res; draw();
       }
       if (D === doc) saveMeta();
-    } catch (e) { status("Không dịch được: " + e.message); }
+    } catch (e) { status("Không xử lý được: " + e.message); }
     btn.disabled = false; btn.textContent = label;
   } }, label);
   P.append(h("p", { className: "mut" }, hint), btn, host); draw();
