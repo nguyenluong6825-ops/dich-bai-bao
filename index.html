@@ -57,7 +57,7 @@ aside{background:var(--panel);overflow:auto;padding:14px max(16px,env(safe-area-
 .dim .page{filter:invert(.9) hue-rotate(180deg)}
 mark{background:#ffe27a;color:inherit}mark.term{background:#a9e4ff}mark.ask{background:#ffc2b0}mark.key{background:#c9f0a8}mark.find{background:#ffab40}mark.cur{background:#ff6d00}
 .flow{max-width:70ch;margin:0 auto;font-family:var(--read);font-size:var(--fs,17px);line-height:var(--lh,1.7);background:var(--panel);padding:32px 36px;border:1px solid var(--line);border-radius:12px}
-.flow .en{color:var(--mut)}.flow .flag{border-bottom:2px dashed var(--warn)}.flow table{border-collapse:collapse}.flow td{border:1px solid var(--line);padding:4px 8px;vertical-align:top}.flow img,.flow canvas{max-width:100%;height:auto}.tw{overflow-x:auto}
+.flow{text-align:left;hyphens:auto}.flow p{margin:0 0 1.1em}.flow h3{margin:1.6em 0 .6em;line-height:1.35}.flow .part{display:block;margin:0 0 .75em}.flow .part:last-child{margin-bottom:0}.flow .en{color:var(--mut)}.flow .flag{border-bottom:2px dashed var(--warn)}.flow table{border-collapse:collapse}.flow td{border:1px solid var(--line);padding:4px 8px;vertical-align:top}.flow img,.flow canvas{max-width:100%;height:auto}.tw{overflow-x:auto}
 /* màn hình đầu */
 #drop{max-width:1040px;margin:max(2vh,8px) auto 0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,5vw,64px);align-items:center;padding:clamp(8px,4vh,48px) 0}
 #drop h2{font:700 clamp(28px,3.6vw,42px)/1.18 var(--read);letter-spacing:-.015em;text-wrap:balance;margin:0 0 14px}
@@ -691,12 +691,25 @@ async function paint(n) {
   }
   el.replaceChildren(c, ov);
 }
+/* đoạn dài gom thành cụm 2-3 câu để dễ đọc */
+function chunkText(t) {
+  const sents = t.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ỵ0-9"“(\[])/), out = [];
+  let cur = "", cnt = 0;
+  for (const x of sents) {
+    if (cur && (cnt >= 3 || cur.length + x.length > 380)) { out.push(cur); cur = ""; cnt = 0; }
+    cur += (cur ? " " : "") + x; cnt++;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
 function flowPage(n) {
   const p = D.pages[n], sec = h("section"); sec.dataset.p = n;
   const vi = b => D.tr[n]?.[b.id];
   const fill = (el, b) => {
     const t = !b.skip && vi(b) != null ? norm(vi(b)) : b.text;
-    el.replaceChildren(...markRanges([t])[0]);
+    const parts = b.heading || t.length < 420 ? [t] : chunkText(t);
+    if (parts.length === 1) el.replaceChildren(...markRanges([t])[0]);
+    else el.replaceChildren(...markRanges(parts).map(ns => h("span", { className: "part" }, ...ns)));
     el.classList.toggle("en", vi(b) == null && !b.skip);
     el.classList.toggle("flag", vi(b) != null && suspicious(b.text, vi(b)));
     el.dataset.b = b.id;
