@@ -941,6 +941,7 @@ function onSelect() {
   const node = s.anchorNode?.parentElement?.closest("#pages [data-p]");
   if (!D || !text || !node) { if (!bar.contains(document.activeElement)) bar.hidden = true; return; }
   const page = +node.dataset.p, rect = s.getRangeAt(0).getBoundingClientRect();
+  const blk = s.anchorNode?.parentElement?.closest("[data-b]"), el = blk ? +blk.dataset.b : null;
   const note = (cls, n = "") => { D.notes.push({ cls, text, page, note: n }); saveMeta(); bar.hidden = true; s.removeAllRanges(); refresh(page); if (tab === "Ghi chú") showTab(tab); };
   const inp = h("input", { placeholder: "Ghi chú (không bắt buộc)", style: "width:100%" });
   const res = h("div", { style: "width:100%;font-weight:600;margin:4px 0" });
