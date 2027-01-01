@@ -69,7 +69,7 @@ mark{background:#ffe27a;color:#14221c}mark[data-n]{cursor:pointer}mark.hasnote{t
 .feat{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:8px}
 .feat li{display:flex;gap:10px;align-items:baseline}.feat li:before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--amber);transform:translateY(-1px)}
 #drop .note{margin:22px 0 0;max-width:52ch}
-#lib{margin-top:14px}.libbox{display:flex;flex-direction:column;gap:6px}.libitem{display:flex;gap:6px;align-items:stretch}.libopen{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:2px}.libname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.libopen small{color:var(--mut)}#hist{position:fixed;top:64px;left:16px;z-index:60;width:min(460px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#bookBox{position:fixed;inset:0;z-index:70;background:#0008;display:flex;justify-content:center;align-items:flex-start;padding:12px;overflow:auto}#bookBox[hidden]{display:none}.accin{margin-top:6vh;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(560px,100%);display:flex;flex-direction:column;gap:10px}.accin .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.accin input:not([hidden]){width:auto}#lib{margin-top:14px}.libbox{display:flex;flex-direction:column;gap:6px}.libitem{display:flex;gap:6px;align-items:stretch}.libopen{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:2px}.libname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.libopen small{color:var(--mut)}#hist{position:fixed;top:64px;left:16px;z-index:60;width:min(460px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .art{width:100%;height:auto;max-height:420px}
 .art .sh{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
 .art .ph{fill:var(--soft)}.art .gl{fill:var(--mut);opacity:.35}.art .gv{fill:var(--fg);opacity:.7}.art .gt{fill:var(--acc)}.art .fl{fill:var(--amber)}
@@ -88,7 +88,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 </style>
 <div id="app">
 <header><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0F4A3A"/><rect x="15" y="10" width="28" height="38" rx="4" fill="#fff"/><path d="M33 10l10 10h-10z" fill="#D5E0DA"/><rect x="20" y="24" width="18" height="3" rx="1.5" fill="#0F6B52"/><rect x="20" y="31" width="14" height="3" rx="1.5" fill="#9DB8AC"/><rect x="20" y="38" width="18" height="3" rx="1.5" fill="#0F6B52"/><circle cx="43" cy="44" r="11" fill="#D98A1F" stroke="#0F4A3A" stroke-width="2.5"/><text x="43" y="48.5" text-anchor="middle" font-size="12" font-weight="700" font-family="sans-serif" fill="#fff">VI</text></svg><h1>Dịch bài báo khoa học</h1></div>
-<button class="p" id="openBtn">Mở tệp PDF/DOCX</button><button id="unitBtn">Đổi đơn vị</button><button id="histBtn" title="Các bài đã mở, mở lại ở trang đang đọc dở">Lịch sử</button><button id="mailBtn" title="Nhập email để bộ dịch dự phòng MyMemory cho nhiều lượt hơn (khoảng 50.000 ký tự/ngày)">Email dự phòng</button><input type="file" id="file" accept=".pdf,.docx" hidden>
+<button class="p" id="openBtn">Mở tệp</button><button id="bookBtn" title="Kho sách tiếng Việt miễn phí, thêm sách bằng tệp hoặc link">Sách</button><button id="unitBtn">Đổi đơn vị</button><button id="histBtn" title="Các bài đã mở, mở lại ở trang đang đọc dở">Lịch sử</button><button id="mailBtn" title="Nhập email để bộ dịch dự phòng MyMemory cho nhiều lượt hơn (khoảng 50.000 ký tự/ngày)">Email dự phòng</button><input type="file" id="file" accept=".pdf,.docx,.epub,.txt,.html,.htm" hidden>
 <select id="engine" aria-label="Bộ dịch"><option value="google">Google (miễn phí)</option><option value="chrome">Chrome trên máy</option></select>
 <span id="status" role="status"></span></header>
 <div id="tools" hidden>
@@ -102,13 +102,14 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 <input id="q" type="search" placeholder="Tìm trong bản dịch" aria-label="Tìm"><span id="qn" class="mut"></span>
 <div class="grp"><button id="expPdf">Tải PDF</button><button id="expDoc">Tải DOCX</button><button id="expPpt">Tải PPT</button></div>
 </div>
+<div id="bookBox" hidden></div>
 <div id="hist" hidden></div>
 <div id="main">
 <aside id="left" hidden><div class="tabs"><button id="tOut" aria-pressed="true">Mục lục</button><button id="tThumb" aria-pressed="false">Trang</button></div><div id="outline"></div><div id="thumbs" hidden></div></aside>
 <div id="view">
 <div id="drop"><div><h2>Đọc bài nghiên cứu tiếng Anh bằng tiếng Việt</h2>
 <p class="lead">Bản tiếng Việt nằm đúng vị trí trên trang gốc. Hình, bảng và công thức giữ nguyên.</p>
-<div class="dz"><button class="p" id="openBtn2">Chọn tệp</button><div><b>hoặc kéo tệp vào đây</b><small>PDF (kể cả 2 cột) hoặc DOCX</small></div></div>
+<div class="dz"><button class="p" id="openBtn2">Chọn tệp</button><div><b>hoặc kéo tệp vào đây</b><small>PDF (kể cả 2 cột), DOCX, EPUB, TXT</small></div></div>
 <ul class="feat"><li>Dịch cả bài hoặc từng trang, có thể dùng thuật ngữ riêng của bạn</li><li>Tóm tắt, kết quả chính và slide PowerPoint</li><li>Ghi chú, trích dẫn, thẻ nhớ và đổi đơn vị</li></ul>
 <p class="mut note">Đây là bản dịch máy, có thể sai, nhất là thuật ngữ chuyên ngành. Đoạn viền cam là nơi số liệu có vẻ lệch so với bản gốc; hãy đối chiếu trước khi trích dẫn.</p>
 <div id="lib"></div></div>
@@ -138,6 +139,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.4/purify.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script>
@@ -211,8 +213,12 @@ async function parseFile(file) {
   const buf = await file.arrayBuffer();
   const id = await hashOf(buf);
   lastBuf = buf.slice(0);
+  const book = { book: true }, dec = () => new TextDecoder("utf-8").decode(buf);
   if (/\.docx$/i.test(file.name)) return parseDocx(buf, id, file.name);
-  if (!/\.pdf$/i.test(file.name)) throw new Error("Chỉ hỗ trợ PDF và DOCX.");
+  if (/\.txt$/i.test(file.name)) return docFromHtml(txtToHtml(dec()), id, file.name, "Tệp TXT trống.", book);
+  if (/\.html?$/i.test(file.name)) return docFromHtml(stripBook(new DOMParser().parseFromString(dec(), "text/html")).body.innerHTML, id, file.name, "Tệp HTML không có chữ.", book);
+  if (/\.epub$/i.test(file.name)) { const e = await epubToHtml(buf); return docFromHtml(e.html, id, file.name, "Tệp EPUB không có chữ.", book); }
+  if (!/\.pdf$/i.test(file.name)) throw new Error("Chỉ hỗ trợ PDF, DOCX, EPUB, TXT và HTML.");
   const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
   const pages = [];
   for (let n = 1; n <= pdf.numPages; n++) {
@@ -304,9 +310,8 @@ function markSkips(pages) {
   }
 }
 
-async function parseDocx(buf, id, name) {
-  const { value } = await mammoth.convertToHtml({ arrayBuffer: buf });
-  const root = h("div"); root.innerHTML = DOMPurify.sanitize(value);
+function docFromHtml(html, id, name, emptyMsg, extra = {}) {
+  const root = h("div"); root.innerHTML = DOMPurify.sanitize(html);
   const pages = []; let blocks = [], len = 0, nodes = [];
   const push = () => { if (nodes.length) pages.push({ blocks, nodes }); blocks = []; nodes = []; len = 0; };
   for (const el of [...root.children]) {
@@ -321,9 +326,37 @@ async function parseDocx(buf, id, name) {
     if (len > 3000) push();
   }
   push();
-  if (!pages.length) throw new Error("Tệp DOCX không có chữ để dịch.");
+  if (!pages.length) throw new Error(emptyMsg);
   markSkips(pages);
-  return { id, name, pages, docx: true };
+  return { id, name, pages, docx: true, ...extra };
+}
+async function parseDocx(buf, id, name) {
+  const { value } = await mammoth.convertToHtml({ arrayBuffer: buf });
+  return docFromHtml(value, id, name, "Tệp DOCX không có chữ để dịch.");
+}
+/* sách: TXT, HTML, EPUB */
+const stripBook = d => { d.querySelectorAll("img,svg,script,style,link,iframe,object,nav,.mw-editsection").forEach(x => x.remove()); d.querySelectorAll("a").forEach(a => a.replaceWith(...a.childNodes)); return d; };
+const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function txtToHtml(text) {
+  const paras = text.replace(/\r/g, "").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  const many = paras.length > 3 ? paras : text.replace(/\r/g, "").split("\n").map(p => p.trim()).filter(Boolean);
+  return many.map(p => "<p>" + esc(p.replace(/\n/g, " ")) + "</p>").join("");
+}
+async function epubToHtml(buf) {
+  if (!window.JSZip) throw new Error("Chưa tải được thư viện đọc EPUB. Kiểm tra mạng rồi nhấn Ctrl+Shift+R.");
+  const z = await JSZip.loadAsync(buf), txt = async p => z.file(p)?.async("string");
+  const cont = await txt("META-INF/container.xml"), opfPath = cont?.match(/full-path="([^"]+)"/)?.[1];
+  if (!opfPath) throw new Error("Tệp EPUB không đúng định dạng.");
+  const xml = new DOMParser().parseFromString(await txt(opfPath), "application/xml"), base = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
+  const man = {}; xml.querySelectorAll("manifest > item").forEach(i => { man[i.getAttribute("id")] = i.getAttribute("href"); });
+  const out = [];
+  for (const ref of xml.querySelectorAll("spine > itemref")) {
+    const href = man[ref.getAttribute("idref")]; if (!href) continue;
+    const t = await txt(decodeURIComponent(base + href).replace(/[^/]+\/\.\.\//g, "")); if (!t) continue;
+    out.push(stripBook(new DOMParser().parseFromString(t, "text/html")).body.innerHTML);
+  }
+  const title = xml.getElementsByTagName("dc:title")[0]?.textContent;
+  return { html: out.join("\n"), title };
 }
 
 /* ---------- mở tài liệu ---------- */
@@ -340,11 +373,75 @@ async function openFile(file) {
     for (const i of ["mode", "expPdf", "peek", "dim"]) $(i).hidden = !!D.docx;
     fitWidth(); buildSide(); showTab("Tóm tắt");
     const done = D.tr.filter(Boolean).length;
-    status(`${D.name}: ${D.pages.length} trang, đã dịch ${done}.` + (done ? "" : " Bấm “Dịch trang này”."));
+    status(D.book ? `${D.name}: ${D.pages.length} phần. Bôi đen chữ để tô màu, ghi chú hoặc nghe đọc.` : `${D.name}: ${D.pages.length} trang, đã dịch ${done}.` + (done ? "" : " Bấm “Dịch trang này”."));
     remember(lastBuf); lastBuf = null;
     const pos = await load(POS(doc.id));
     if (pos && pos.cur > 0 && D === doc) { if (pos.single && !D.docx) { single = true; $("single")?.setAttribute?.("aria-pressed", "true"); } setTimeout(() => { if (D === doc) { goPage(pos.cur); $("status").textContent += ` Đã mở lại ở trang ${pos.cur + 1}.`; } }, 300); }
   } catch (e) { status("Không mở được tệp: " + e.message); }
+}
+
+/* ---------- sách: kho miễn phí (Wikisource tiếng Việt) và thêm bằng link ---------- */
+const WS = "https://vi.wikisource.org/w/api.php";
+const wsGet = async p => { const r = await fetch(WS + "?" + new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...p })); if (!r.ok) throw new Error("Wikisource trả lỗi " + r.status); return r.json(); };
+function wsHtml(html) { const d = new DOMParser().parseFromString(html, "text/html"); d.querySelectorAll(".toc,#toc,.noprint,.ws-noexport,.navbox,.metadata,.mw-empty-elt,.mw-references-wrap sup").forEach(x => x.remove()); return stripBook(d).body.innerHTML; }
+async function wsOne(title) { const j = await wsGet({ action: "parse", page: title, prop: "text", redirects: "1", disableeditsection: "1" }); if (j.error) throw new Error(j.error.info || "Không có trang này."); return { title: j.parse.title, html: wsHtml(j.parse.text) }; }
+async function wsBook(title) {
+  status("Đang lấy “" + title + "” từ Wikisource…");
+  const subs = ((await wsGet({ action: "query", list: "allpages", apprefix: title + "/", apnamespace: "0", aplimit: "200" })).query?.allpages || []).map(x => x.title);
+  let main = null; try { main = await wsOne(title); } catch (e) { if (!subs.length) throw e; }
+  const textLen = main ? norm(h("div", { innerHTML: DOMPurify.sanitize(main.html) }).textContent).length : 0;
+  const parts = [`<h1>${esc(main?.title || title)}</h1>`];
+  if (main && (!subs.length || textLen > 3000)) parts.push(main.html);
+  let done = 0;
+  const got = new Array(subs.length);
+  const worker = async () => { while (done < subs.length) { const i = done++; try { got[i] = await wsOne(subs[i]); } catch { got[i] = null; } status(`Đang lấy “${title}”: ${Math.min(i + 1, subs.length)}/${subs.length} phần…`); } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  got.forEach((g, i) => { if (g) parts.push(`<h2>${esc(subs[i].slice(title.length + 1))}</h2>` + g.html); });
+  parts.push(`<p>Nguồn: Wikisource tiếng Việt (vi.wikisource.org), “${esc(title)}”.</p>`);
+  return new File(["<!doctype html><meta charset=utf-8><body>" + parts.join("\n")], title.replace(/[\\/:*?"<>|]/g, " ") + ".html", { type: "text/html" });
+}
+async function addFromLink(raw) {
+  const url = raw.trim(); if (!/^https?:\/\//i.test(url)) throw new Error("Đường link phải bắt đầu bằng http:// hoặc https://");
+  const w = url.match(/vi\.wikisource\.org\/wiki\/([^?#]+)/i); if (w) return wsBook(decodeURIComponent(w[1]).replace(/_/g, " "));
+  let r; try { r = await fetch(url); } catch { const e = new Error("NOCORS"); e.nocors = true; throw e; }
+  if (!r.ok) throw new Error("Trang trả lỗi " + r.status);
+  const blob = await r.blob(), ct = r.headers.get("content-type") || "";
+  let name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "sach");
+  if (!/\.(pdf|docx|epub|txt|html?)$/i.test(name)) name += /pdf/i.test(ct) ? ".pdf" : /epub/i.test(ct) ? ".epub" : /html/i.test(ct) ? ".html" : /text\/plain/i.test(ct) ? ".txt" : ".pdf";
+  return new File([blob], name);
+}
+const BOOK_TIPS = ["Truyện Kiều", "Nam Cao", "Vũ Trọng Phụng", "Nguyễn Trãi", "Tự Lực văn đoàn", "Ca dao", "Hồ Chí Minh", "Phan Bội Châu"];
+function bookModal(tab = "kho") {
+  const box = $("bookBox"), close = () => { box.hidden = true; };
+  const open = async pr => { try { close(); const f = await pr; await openFile(f); } catch (e) { box.hidden = false; $("bookMsg").textContent = "Không mở được: " + e.message; } };
+  const msg = h("div", { id: "bookMsg", className: "mut" });
+  const tabs = h("div", { className: "row" }, ...[["kho", "Kho sách miễn phí"], ["them", "Thêm sách của bạn"]].map(([k, l]) => { const b = h("button", { textContent: l, onclick: () => bookModal(k) }); if (k === tab) b.className = "p"; return b; }), h("button", { onclick: close, style: "margin-left:auto" }, "Đóng"));
+  const body = h("div", { className: "libbox" });
+  const noCors = url => { msg.replaceChildren("Trang này không cho phần mềm tải thẳng về. Bạn bấm nút dưới để mở trang tải, tải tệp về máy, rồi bấm “Chọn tệp” ở trên để thêm vào. ", h("button", { onclick: () => window.open(url, "_blank", "noopener") }, "Mở trang tải")); };
+  if (tab === "kho") {
+    const q = h("input", { placeholder: "Tìm tên tác phẩm hoặc tác giả, ví dụ: Số đỏ", style: "flex:1;min-width:0" }), list = h("div", { className: "libbox" });
+    const find = async term => {
+      if (!term.trim()) return; q.value = term; list.replaceChildren(h("p", { className: "mut" }, "Đang tìm…"));
+      try {
+        const j = await wsGet({ action: "query", list: "search", srsearch: term, srnamespace: "0", srlimit: "30" });
+        const seen = new Map(); for (const x of j.query.search) { const root = x.title.split("/")[0]; if (!seen.has(root)) seen.set(root, x.snippet.replace(/<[^>]+>/g, "").replace(/&[a-z#0-9]+;/g, " ")); }
+        list.replaceChildren(...(seen.size ? [...seen].map(([t, sn]) => h("button", { className: "libopen", onclick: () => open(wsBook(t)) }, h("span", { className: "libname" }, t), h("small", {}, sn.slice(0, 110)))) : [h("p", { className: "mut" }, "Không tìm thấy. Thử từ khóa khác.")]));
+      } catch (e) { list.replaceChildren(h("p", { className: "mut" }, "Không kết nối được Wikisource: " + e.message)); }
+    };
+    q.onkeydown = e => { if (e.key === "Enter") find(q.value); };
+    body.append(h("p", { className: "mut" }, "Sách tiếng Việt đã hết bản quyền hoặc được cho phép chia sẻ, lấy từ Wikisource. Tác phẩm chia chương được ghép lại thành một cuốn."),
+      h("div", { className: "row" }, q, h("button", { className: "p", onclick: () => find(q.value) }, "Tìm")),
+      h("div", { className: "row" }, ...BOOK_TIPS.map(t => h("button", { onclick: () => find(t) }, t))), list);
+  } else {
+    const fi = h("input", { type: "file", accept: ".pdf,.docx,.epub,.txt,.html,.htm", hidden: true }); fi.onchange = () => { if (fi.files[0]) open(Promise.resolve(fi.files[0])); };
+    const link = h("input", { placeholder: "Dán đường link sách (tệp PDF, EPUB… hoặc trang vi.wikisource.org)", style: "flex:1;min-width:0" });
+    const go = () => { const u = link.value.trim(); msg.textContent = ""; addFromLink(u).then(async f => { close(); await openFile(f); }).catch(e => { if (e.nocors) noCors(u); else msg.textContent = e.message; }); };
+    link.onkeydown = e => { if (e.key === "Enter") go(); };
+    body.append(h("p", {}, "Thêm từ máy: PDF, DOCX, EPUB, TXT hoặc HTML."), h("div", { className: "row" }, h("button", { className: "p", onclick: () => fi.click() }, "Chọn tệp"), fi),
+      h("p", {}, "Thêm bằng link:"), h("div", { className: "row" }, link, h("button", { className: "p", onclick: go }, "Thêm")),
+      h("p", { className: "mut" }, "Sách đã thêm nằm trong mục Lịch sử, mở lại bất cứ lúc nào. Sách dùng được tô màu, ghi chú và nút Đọc như bài báo."));
+  }
+  box.replaceChildren(h("div", { className: "accin" }, tabs, body, msg)); box.hidden = false;
 }
 
 /* ---------- dịch máy (không tốn token) ---------- */
@@ -718,7 +815,7 @@ function flowPage(n) {
     const parts = b.heading || t.length < 420 ? [t] : chunkText(t);
     if (parts.length === 1) el.replaceChildren(...markRanges([t], n, b.id)[0]);
     else el.replaceChildren(...markRanges(parts, n, b.id).map(ns => h("span", { className: "part" }, ...ns)));
-    el.classList.toggle("en", vi(b) == null && !b.skip);
+    el.classList.toggle("en", vi(b) == null && !b.skip && !D.book);
     el.classList.toggle("flag", vi(b) != null && suspicious(b.text, vi(b)));
     el.dataset.b = b.id;
   };
@@ -1097,6 +1194,7 @@ const panels = () => {
   $("togL").textContent = L ? "Hiện mục lục" : "Ẩn mục lục"; $("togR").textContent = R ? "Hiện ghi chú" : "Ẩn ghi chú";
   setTimeout(() => $("fit")?.click(), 50);
 };
+$("bookBtn").onclick = () => bookModal();
 $("histBtn").onclick = () => { const p = $("hist"); if (!p.hidden) return p.hidden = true; p.replaceChildren(libList(() => { p.hidden = true; })); p.hidden = false; };
 document.addEventListener("pointerdown", e => { const p = $("hist"); if (!p.hidden && !p.contains(e.target) && e.target !== $("histBtn")) p.hidden = true; });
 window.addEventListener("pagehide", savePos);
@@ -1411,7 +1509,7 @@ $("expPpt").onclick = buildPpt;
 </script>
 <script>
 window.addEventListener("load", () => {
-  const miss = [["pdfjsLib","đọc PDF"],["mammoth","đọc DOCX"],["jspdf","tạo PDF"],["docx","tạo DOCX"],["PptxGenJS","tạo PPT"]].filter(([k]) => !window[k]).map(x => x[1]);
+  const miss = [["pdfjsLib","đọc PDF"],["mammoth","đọc DOCX"],["JSZip","đọc EPUB"],["jspdf","tạo PDF"],["docx","tạo DOCX"],["PptxGenJS","tạo PPT"]].filter(([k]) => !window[k]).map(x => x[1]);
   if (miss.length) document.getElementById("status").textContent = "Chưa tải được thư viện (" + miss.join(", ") + "). Kiểm tra mạng, tắt tiện ích chặn quảng cáo rồi bấm Ctrl + F5.";
 });
 </script>
