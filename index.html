@@ -55,7 +55,7 @@ aside{background:var(--panel);overflow:auto;padding:14px max(16px,env(safe-area-
 .box.flag{outline:1.5px dashed #d97706}
 .orig .ov .box{background:transparent!important;color:transparent!important}.orig .ov mark{color:#14221c!important}
 .dim .page{filter:invert(.9) hue-rotate(180deg)}
-mark{background:#ffe27a;color:#14221c}mark[data-n]{cursor:pointer}mark.hasnote{text-decoration:underline dotted #14221c;text-underline-offset:3px}mark.hasnote::after{content:" ✎";font-size:.72em;font-weight:800;color:#174f3b;background:#fff3b0;border-radius:4px;padding:0 2px;vertical-align:super}mark.imp{background:#ffb3c7}mark.num{background:#d6c4ff}#npop{position:fixed;z-index:25;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px;width:min(320px,92vw);display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px -6px #0006}#npop[hidden]{display:none}#npop textarea{width:100%;resize:vertical}#npop .sw{display:flex;gap:6px;flex-wrap:wrap}#npop .sw button{min-height:28px;padding:2px 9px;font-size:12px;color:#14221c;border:2px solid transparent}#npop .sw button[aria-pressed=true]{border-color:var(--fg)}mark.term{background:#a9e4ff}mark.ask{background:#ffc2b0}mark.key{background:#c9f0a8}mark.find{background:#ffab40}mark.cur{background:#ff6d00}
+mark{background:#ffe27a;color:#14221c}mark[data-n],.pin{cursor:pointer}.pin{display:inline-block;margin:0 2px;min-width:1.4em;height:1.4em;line-height:1.4em;text-align:center;font-size:.72em;font-style:normal;border-radius:50%;background:#ffe27a;color:#14221c;box-shadow:0 0 0 1px #14221c55;vertical-align:middle;user-select:none}.pin.empty{background:#fff;opacity:.8}#pages.penmode,#pages.penmode *{cursor:crosshair!important}mark.hasnote{text-decoration:underline dotted #14221c;text-underline-offset:3px}mark.hasnote::after{content:" ✎";font-size:.72em;font-weight:800;color:#174f3b;background:#fff3b0;border-radius:4px;padding:0 2px;vertical-align:super}mark.imp{background:#ffb3c7}mark.num{background:#d6c4ff}#npop{position:fixed;z-index:25;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px;width:min(320px,92vw);display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px -6px #0006}#npop[hidden]{display:none}#npop textarea{width:100%;resize:vertical}#npop .sw{display:flex;gap:6px;flex-wrap:wrap}#npop .sw button{min-height:28px;padding:2px 9px;font-size:12px;color:#14221c;border:2px solid transparent}#npop .sw button[aria-pressed=true]{border-color:var(--fg)}mark.term{background:#a9e4ff}mark.ask{background:#ffc2b0}mark.key{background:#c9f0a8}mark.find{background:#ffab40}mark.cur{background:#ff6d00}
 .flow{max-width:70ch;margin:0 auto;font-family:var(--read);font-size:var(--fs,17px);line-height:var(--lh,1.7);background:var(--panel);padding:32px 36px;border:1px solid var(--line);border-radius:12px}
 .flow{text-align:left;hyphens:auto}.flow p{margin:0 0 1.1em}.flow h3{margin:1.6em 0 .6em;line-height:1.35}.flow .part{display:block;margin:0 0 .75em}.flow .part:last-child{margin-bottom:0}.flow .en{color:var(--mut)}.flow .flag{border-bottom:2px dashed var(--warn)}.flow table{border-collapse:collapse}.flow td{border:1px solid var(--line);padding:4px 8px;vertical-align:top}.flow img,.flow canvas{max-width:100%;height:auto}.tw{overflow-x:auto}
 /* màn hình đầu */
@@ -96,7 +96,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 <div class="grp"><button id="mode" aria-pressed="false">Đọc liền</button><button id="single" aria-pressed="false">Lật từng trang</button></div>
 <div class="grp"><button id="prev" aria-label="Trang trước">‹</button><span id="pno">1</span><button id="next" aria-label="Trang sau">›</button></div>
 <div class="grp"><button id="zout" aria-label="Thu nhỏ">−</button><button id="fit">Vừa khung</button><button id="zin" aria-label="Phóng to">+</button></div>
-<div class="grp"><button id="togL" title="Ẩn/hiện cột mục lục bên trái">Ẩn mục lục</button><button id="togR" title="Ẩn/hiện cột tóm tắt, ghi chú bên phải">Ẩn ghi chú</button></div>
+<div class="grp"><button id="togL" title="Ẩn/hiện cột mục lục bên trái">Ẩn mục lục</button><button id="penBtn" title="Bấm rồi chọn đúng chỗ trong bài để viết ghi chú tại đó">✎ Ghi chú</button><button id="togR" title="Ẩn/hiện cột tóm tắt, ghi chú bên phải">Ẩn ghi chú</button></div>
 <div class="grp"><button id="peek">Giữ để xem gốc</button><button id="dim" aria-pressed="false">Trang tối</button></div>
 <span id="typo" class="grp" hidden><button id="fsm">A−</button><button id="fsp">A+</button><button id="lh">Giãn dòng</button></span>
 <input id="q" type="search" placeholder="Tìm trong bản dịch" aria-label="Tìm"><span id="qn" class="mut"></span>
@@ -726,16 +726,22 @@ function markRanges(lines, pageNo, blockId) {
   const add = (needle, cls, idx) => { const n = norm(needle || "").toLowerCase(); if (n.length < 2) return; for (let i = low.indexOf(n); i >= 0; i = low.indexOf(n, i + n.length)) spans.push([i, i + n.length, cls, idx]); };
   D.notes.forEach((x, k) => { if ((x.page ?? pageNo) === pageNo && (x.blockId == null || x.blockId === blockId)) add(x.text, x.cls, k); }); D.keys.forEach(x => add(x, "key"));
   const q = $("q").value.trim(); if (q) add(q, "find");
+  const pins = [];
+  D.notes.forEach((x, k) => { if (x.cls === "pin" && x.page === pageNo && x.blockId === blockId) { const c = norm(x.ctx || "").toLowerCase(), p = c ? low.indexOf(c) : 0; pins.push([k, c ? (p >= 0 ? p + c.length : joined.length) : 0]); } });
+  const placed = new Set(), mkPin = k => { const e = h("span", { className: "pin" + (D.notes[k].note ? "" : " empty"), title: "Ghi chú" }, "✎"); e.dataset.n = k; return e; };
   let at = 0;
   return lines.map(l => {
     const frag = []; let pos = 0;
+    const pinAt = new Map(); for (const [k, e] of pins) if (!placed.has(k) && e >= at && e <= at + l.length) { pinAt.set(e - at, [...(pinAt.get(e - at) || []), k]); placed.add(k); }
+    const putPins = i => (pinAt.get(i) || []).forEach(k => frag.push(mkPin(k)));
+    putPins(0);
     const own = spans.map(([a, b, c, k]) => [Math.max(0, a - at), Math.min(l.length, b - at), c, k]).filter(([a, b]) => a < b).sort((x, y) => (y[2] === "find") - (x[2] === "find"));
     const cls = Array(l.length).fill(""), idx = Array(l.length).fill(null);
     for (const [a, b, c, k] of own) for (let i = a; i < b; i++) if (!cls[i]) { cls[i] = c; idx[i] = k; }
-    for (let i = 1; i <= l.length; i++) if (i === l.length || cls[i] !== cls[pos] || idx[i] !== idx[pos]) {
+    for (let i = 1; i <= l.length; i++) if (i === l.length || cls[i] !== cls[pos] || idx[i] !== idx[pos] || pinAt.has(i)) {
       const t = l.slice(pos, i), k = idx[pos];
       if (cls[pos]) { const m = h("mark", { className: cls[pos] + (k != null && D.notes[k]?.note ? " hasnote" : "") }, t); if (k != null) m.dataset.n = k; frag.push(m); } else frag.push(t);
-      pos = i;
+      putPins(i); pos = i;
     }
     at += l.length + 1; return frag;
   });
@@ -899,8 +905,8 @@ function showTab(name) {
   }
   if (name === "Ghi chú") {
     P.append(h("p", { className: "mut" }, "Bôi đen chữ trên bản dịch để tô màu và ghi chú."));
-    D.notes.forEach((x, i) => P.append(h("div", { className: "card" }, h("mark", { className: x.cls }, x.text), h("p", { className: "mut" }, `Vị trí: trang ${x.page + 1}${x.blockId != null ? ` · đoạn ${x.blockId + 1}` : " · chưa xác định đoạn"}`), x.note ? h("p", {}, x.note) : h("p", { className: "mut" }, "Chưa có nội dung ghi chú."), h("div", { className: "row" }, h("button", { className: "p", onclick: () => goPage(x.page, x.blockId) }, "Đến vị trí đã đánh dấu"), h("button", { onclick: () => { D.notes.splice(i, 1); saveMeta(); render(); showTab(name); } }, "Xóa")))));
-    if (D.notes.length) P.append(h("button", { onclick: () => download("ghi-chu.txt", D.notes.map(x => `[${KIND[x.cls]}] Trang ${x.page + 1}: ${x.text}${x.note ? "\n  Ghi chú: " + x.note : ""}`).join("\n\n")) }, "Tải ghi chú"));
+    D.notes.forEach((x, i) => P.append(h("div", { className: "card" }, x.cls === "pin" ? h("b", {}, "✎ …" + (x.ctx || "đầu đoạn")) : h("mark", { className: x.cls }, x.text), h("p", { className: "mut" }, `Vị trí: trang ${x.page + 1}${x.blockId != null ? ` · đoạn ${x.blockId + 1}` : " · chưa xác định đoạn"}`), x.note ? h("p", {}, x.note) : h("p", { className: "mut" }, "Chưa có nội dung ghi chú."), h("div", { className: "row" }, h("button", { className: "p", onclick: () => goPage(x.page, x.blockId) }, "Đến vị trí đã đánh dấu"), h("button", { onclick: () => { D.notes.splice(i, 1); saveMeta(); render(); showTab(name); } }, "Xóa")))));
+    if (D.notes.length) P.append(h("button", { onclick: () => download("ghi-chu.txt", D.notes.map(x => `[${KIND[x.cls] || "Ghi chú tại vị trí"}] Trang ${x.page + 1}: ${x.text || "…" + (x.ctx || "đầu đoạn")}${x.note ? "\n  Ghi chú: " + x.note : ""}`).join("\n\n")) }, "Tải ghi chú"));
   }
   if (name === "Trích dẫn") citeTab(P);
   if (name === "Thẻ nhớ") {
@@ -1061,9 +1067,10 @@ const KCOL = { idea: "#ffe27a", term: "#a9e4ff", ask: "#ffc2b0", imp: "#ffb3c7",
 function showNoteEditor(index, rect) {
   const pop=$("npop"), x=D?.notes[index]; if(!x)return;
   const ta=h("textarea",{rows:5,placeholder:"Nhập nội dung ghi chú…","aria-label":"Nội dung ghi chú"});ta.value=x.note||"";
-  const saveNote=()=>{x.note=ta.value.trim();saveMeta();pop.hidden=true;refresh(x.page);};
-  const clearNote=()=>{x.note="";saveMeta();pop.hidden=true;refresh(x.page);status("Đã xóa ghi chú, vẫn giữ highlight.");};
-  pop.replaceChildren(h("b",{},"Ghi chú"),h("div",{style:"font-size:12px;color:var(--mut);max-height:54px;overflow:auto"},"“"+x.text+"”"),ta,
+  const pin=x.cls==="pin", drop=()=>{D.notes.splice(D.notes.indexOf(x),1);};
+  const saveNote=()=>{x.note=ta.value.trim();if(pin&&!x.note)drop();saveMeta();pop.hidden=true;refresh(x.page);if(tab==="Ghi chú")showTab(tab);};
+  const clearNote=()=>{if(pin)drop();else x.note="";saveMeta();pop.hidden=true;refresh(x.page);if(tab==="Ghi chú")showTab(tab);status(pin?"Đã xóa ghi chú.":"Đã xóa ghi chú, vẫn giữ highlight.");};
+  pop.replaceChildren(h("b",{},"Ghi chú"),h("div",{style:"font-size:12px;color:var(--mut);max-height:54px;overflow:auto"},pin?"Ghi chú tại vị trí sau “…"+(x.ctx||"đầu đoạn")+"”":"“"+x.text+"”"),ta,
     h("div",{className:"row"},h("button",{className:"p",onclick:saveNote},"Lưu"),h("button",{onclick:()=>pop.hidden=true},"Đóng"),h("button",{onclick:clearNote},"Xóa ghi chú")));
   pop.hidden=false;pop.removeAttribute("hidden");pop.style.display="flex";pop.style.position="fixed";pop.style.zIndex="9999";pop.style.width="min(340px,calc(100vw - 24px))";pop.style.left=Math.max(12,(innerWidth-340)/2)+"px";pop.style.top=Math.max(12,(innerHeight-pop.offsetHeight)/2)+"px";pop.style.maxHeight="80vh";pop.style.overflow="auto";ta.focus();
 }
@@ -1220,11 +1227,27 @@ $("view").addEventListener("scroll", () => {
   for (const s of $("pages").querySelectorAll("section[data-p]")) if (s.getBoundingClientRect().bottom > top) { cur = +s.dataset.p; $("pno").textContent = `${cur + 1}/${D.pages.length}`; savePosSoon(); break; }
 }, { passive: true });
 document.addEventListener("click", e => {
- const pop=$("npop"),m=e.target.closest?.("#pages mark[data-n]");
+ const pop=$("npop"),m=e.target.closest?.("#pages mark[data-n], #pages .pin[data-n]");
  if(!m){if(!pop.hidden&&!pop.contains(e.target))pop.hidden=true;return;}
  if(!D||String(getSelection()).trim())return;
- const i=+m.dataset.n,x=D.notes[i];if(!x||!x.note)return;showNoteEditor(i,m.getBoundingClientRect());
+ const i=+m.dataset.n,x=D.notes[i];if(!x||(!x.note&&x.cls!=="pin"))return;showNoteEditor(i,m.getBoundingClientRect());
 });
+let penMode = false;
+const setPen = on => { penMode = on; $("pages").classList.toggle("penmode", on); $("penBtn").setAttribute("aria-pressed", on); if (on) status("Bấm vào đúng chỗ trong đoạn chữ bạn muốn ghi chú."); };
+$("penBtn").onclick = () => setPen(!penMode);
+const caretAt = (x, y) => { if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); return p && { node: p.offsetNode, off: p.offset }; } const r = document.caretRangeFromPoint?.(x, y); return r && { node: r.startContainer, off: r.startOffset }; };
+$("pages").addEventListener("click", e => {
+  if (!penMode || !D) return;
+  e.preventDefault(); e.stopPropagation();
+  const c = caretAt(e.clientX, e.clientY), blk = c?.node?.parentElement?.closest?.("[data-b]"), sec = c?.node?.parentElement?.closest?.("[data-p]");
+  if (!c || !blk || !sec) return status("Hãy bấm vào giữa đoạn chữ, không bấm vào khoảng trống.");
+  const rg = document.createRange(); rg.selectNodeContents(blk); rg.setEnd(c.node, c.off);
+  const r2 = document.createRange(); r2.selectNodeContents(blk); r2.setStart(c.node, c.off);
+  const ctx = norm(rg.toString().replace(/✎/g, "") + (r2.toString().match(/^\S*/)?.[0] || "")).slice(-16), page = +sec.dataset.p;
+  const x = { cls: "pin", text: "", ctx, page, blockId: +blk.dataset.b, note: "" };
+  D.notes.push(x); saveMeta(); setPen(false); refresh(page);
+  showNoteEditor(D.notes.indexOf(x), null);
+}, true);
 document.addEventListener("pointerup", e => { if (!$("sel").contains(e.target)) setTimeout(onSelect, 10); });
 $("expPdf").onclick = () => exportPdf().catch(e => status("Không tạo được PDF: " + e.message));
 $("expDoc").onclick = () => exportDocx().catch(e => status("Không tạo được DOCX: " + e.message));
