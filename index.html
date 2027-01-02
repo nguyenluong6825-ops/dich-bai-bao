@@ -209,6 +209,46 @@ async function hashOf(buf) {
   const d = await crypto.subtle.digest("SHA-256", buf);
   return [...new Uint8Array(d)].slice(0, 10).map(b => b.toString(16).padStart(2, "0")).join("");
 }
+/* ---------- nhận dạng chữ (OCR) cho sách scan, chạy trong máy, không dùng AI ---------- */
+function loadTess() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const sc = h("script", { src: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" });
+    sc.onload = () => window.Tesseract ? ok() : no(new Error("thiếu thư viện OCR")); sc.onerror = () => no(new Error("không tải được thư viện OCR, kiểm tra mạng"));
+    document.head.append(sc);
+  });
+}
+async function ocrPdf(pdf, pages, id) {
+  const N = pdf.numPages, def = `1-${Math.min(N, 20)}`;
+  const ans = prompt(`Đây là sách scan (ảnh, chưa có chữ). Phần mềm sẽ nhận dạng chữ, mỗi trang mất vài giây.\nBạn muốn nhận dạng trang nào? Ví dụ 1-20 (sách có ${N} trang). Bấm Hủy để không làm.`, def);
+  if (ans === null) throw new Error("Sách scan chưa có chữ nên chưa đọc được. Mở lại và chọn trang cần nhận dạng.");
+  const m = ans.match(/(\d+)\s*[-–]?\s*(\d+)?/); if (!m) throw new Error("Khoảng trang không hợp lệ.");
+  let a = Math.max(1, +m[1]), b = Math.min(N, +(m[2] || m[1])); if (b < a) [a, b] = [b, a];
+  const todo = []; for (let n = a; n <= b; n++) { const c = store.get(`dbb:ocr_${id}_${n}`); if (c) pages[n - 1].blocks = layout(fakeTc(c, pages[n - 1].vp.height), pages[n - 1].vp); else todo.push(n); }
+  if (todo.length) {
+    status("Đang tải bộ nhận dạng chữ. Lần đầu cần tải dữ liệu tiếng Việt, có thể mất vài phút…");
+    await loadTess();
+    const worker = await Tesseract.createWorker("vie+eng", 1, { logger: m => { if (m.status && m.progress != null && m.status.includes("loading")) status(`Đang tải dữ liệu nhận dạng… ${Math.round(m.progress * 100)}%`); } });
+    try {
+      let k = 0;
+      for (const n of todo) {
+        status(`Đang nhận dạng chữ trang ${n} (${++k}/${todo.length}). Đừng đóng trang…`);
+        const pg = pages[n - 1], S = 2, vp = pg.vp, cv = document.createElement("canvas");
+        const pp = await pdf.getPage(n), v2 = pp.getViewport({ scale: S }); cv.width = v2.width; cv.height = v2.height;
+        await pp.render({ canvasContext: cv.getContext("2d"), viewport: v2 }).promise;
+        const { data } = await worker.recognize(cv);
+        const items = (data.words || []).filter(w => w.text.trim() && w.confidence >= 35).map(w => [w.text, w.bbox.x0 / S, w.bbox.y0 / S, w.bbox.x1 / S, w.bbox.y1 / S]);
+        store.set(`dbb:ocr_${id}_${n}`, items);
+        pg.blocks = layout(fakeTc(items, vp.height), vp);
+      }
+    } finally { await worker.terminate(); }
+  }
+  if (!pages.some(p => p.blocks.length)) throw new Error("Không nhận dạng được chữ ở các trang đã chọn. Thử trang khác hoặc file rõ nét hơn.");
+}
+/* chuyển kết quả OCR thành dạng "textContent" giống pdf.js để dùng lại bộ dàn trang */
+function fakeTc(items, H) {
+  return { styles: {}, items: items.map(([t, x0, y0, x1, y1]) => { const hh = y1 - y0, fs = Math.max(4, hh * .75); return { str: t, transform: [fs, 0, 0, fs, x0, H - (y1 - hh * .22)], width: x1 - x0, height: fs }; }) };
+}
 async function parseFile(file) {
   const buf = await file.arrayBuffer();
   const id = await hashOf(buf);
@@ -225,11 +265,12 @@ async function parseFile(file) {
     status(`Đang phân tích bố cục trang ${n}/${pdf.numPages}…`);
     const page = await pdf.getPage(n), vp = page.getViewport({ scale: 1 });
     const tc = await page.getTextContent();
-    pages.push({ page, w: vp.width, h: vp.height, blocks: layout(tc, vp) });
+    pages.push({ page, vp, w: vp.width, h: vp.height, blocks: layout(tc, vp) });
   }
-  if (!pages.some(p => p.blocks.length)) throw new Error("PDF này là ảnh quét, không có lớp chữ. Hãy OCR trước rồi mở lại.");
+  let ocr = false;
+  if (!pages.some(p => p.blocks.length)) { await ocrPdf(pdf, pages, id); ocr = true; }
   markSkips(pages);
-  return { id, name: file.name, pdf, pages };
+  return { id, name: file.name, pdf, pages, ocr };
 }
 
 /* Gom chữ thành dòng rồi thành khối, xử lý được trang 2 cột */
@@ -373,7 +414,7 @@ async function openFile(file) {
     for (const i of ["mode", "expPdf", "peek", "dim"]) $(i).hidden = !!D.docx;
     fitWidth(); buildSide(); showTab("Tóm tắt");
     const done = D.tr.filter(Boolean).length;
-    status(D.book ? `${D.name}: ${D.pages.length} phần. Bôi đen chữ để tô màu, ghi chú hoặc nghe đọc.` : `${D.name}: ${D.pages.length} trang, đã dịch ${done}.` + (done ? "" : " Bấm “Dịch trang này”."));
+    status(D.ocr ? `${D.name} (sách scan): đã nhận dạng chữ ${D.pages.filter(p => p.blocks.length).length}/${D.pages.length} trang. Muốn nhận dạng thêm trang, hãy mở lại tệp này và chọn khoảng trang khác.` : D.book ? `${D.name}: ${D.pages.length} phần. Bôi đen chữ để tô màu, ghi chú hoặc nghe đọc.` : `${D.name}: ${D.pages.length} trang, đã dịch ${done}.` + (done ? "" : " Bấm “Dịch trang này”."));
     remember(lastBuf); lastBuf = null;
     const pos = await load(POS(doc.id));
     if (pos && pos.cur > 0 && D === doc) { if (pos.single && !D.docx) { single = true; $("single")?.setAttribute?.("aria-pressed", "true"); } setTimeout(() => { if (D === doc) { goPage(pos.cur); $("status").textContent += ` Đã mở lại ở trang ${pos.cur + 1}.`; } }, 300); }
