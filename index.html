@@ -84,14 +84,18 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 #sel{position:fixed;z-index:20;width:min(340px,calc(100vw - 20px));max-height:55vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;box-shadow:0 10px 30px -6px #0006}#sel[hidden]{display:none}#sel button{min-height:30px;padding:4px 8px;font-size:12px;border-radius:7px}#sel .sel-head{display:flex;justify-content:space-between;width:100%;cursor:move;touch-action:none;user-select:none;font-size:12px;color:var(--mut)}#sel .sel-preview{width:100%;max-height:48px;overflow:auto;padding:6px 8px;background:var(--soft);font-size:12px}#sel .sel-actions,#sel .sel-palette{display:flex;gap:5px;flex-wrap:wrap;width:100%}#sel .sel-label{width:100%;font-size:11px;color:var(--mut)}#sel .sel-danger{border-color:#c65b5b;color:#c65b5b}
 @media(max-width:900px){html,body{height:auto}#app{height:auto}#main{display:block}#view{height:75vh;padding:12px 16px}#left{max-height:200px}#left,#right{border:0;border-top:1px solid var(--line)}
 #drop{grid-template-columns:minmax(0,1fr);margin-top:0}.art{max-height:260px}#q{max-width:none}}
+#player{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(640px,calc(100vw - 16px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px -6px #0006}
+#player .row{align-items:center;margin:6px 0 0}#player .row>select{min-width:0}#pVoice{flex:1}#pText{max-height:3.1em;overflow:auto;font-family:var(--read)}
+#pages .box.reading{outline:3px solid var(--amber);outline-offset:2px;z-index:2}#pages .flow .reading{background:#f0a6482e;outline:2px solid var(--amber);outline-offset:3px;border-radius:4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <div id="app">
 <header><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0F4A3A"/><rect x="15" y="10" width="28" height="38" rx="4" fill="#fff"/><path d="M33 10l10 10h-10z" fill="#D5E0DA"/><rect x="20" y="24" width="18" height="3" rx="1.5" fill="#0F6B52"/><rect x="20" y="31" width="14" height="3" rx="1.5" fill="#9DB8AC"/><rect x="20" y="38" width="18" height="3" rx="1.5" fill="#0F6B52"/><circle cx="43" cy="44" r="11" fill="#D98A1F" stroke="#0F4A3A" stroke-width="2.5"/><text x="43" y="48.5" text-anchor="middle" font-size="12" font-weight="700" font-family="sans-serif" fill="#fff">VI</text></svg><h1>Dịch bài báo khoa học</h1></div>
 <button class="p" id="openBtn">Mở tệp</button><button id="bookBtn" title="Kho sách tiếng Việt miễn phí, thêm sách bằng tệp hoặc link">Sách</button><button id="unitBtn">Đổi đơn vị</button><button id="histBtn" title="Các bài đã mở, mở lại ở trang đang đọc dở">Lịch sử</button><button id="mailBtn" title="Nhập email để bộ dịch dự phòng MyMemory cho nhiều lượt hơn (khoảng 50.000 ký tự/ngày)">Email dự phòng</button><input type="file" id="file" accept=".pdf,.docx,.epub,.txt,.html,.htm" hidden>
 <select id="engine" aria-label="Bộ dịch"><option value="google">Google (miễn phí)</option><option value="chrome">Chrome trên máy</option></select>
-<span id="status" role="status"></span></header>
+<span id="status" role="status"></span><button id="ocrStop" hidden>Dừng nhận dạng</button></header>
 <div id="tools" hidden>
+<button class="p" id="listenBtn" title="Đọc to cả bài bằng giọng có sẵn của máy">🔊 Nghe bài</button>
 <div class="grp"><button class="p" id="trPage">Dịch trang này</button><button class="p" id="trAll">Dịch cả bài</button><button id="stop" hidden>Dừng</button></div>
 <div class="grp"><button id="mode" aria-pressed="false">Đọc liền</button><button id="single" aria-pressed="false">Lật từng trang</button></div>
 <div class="grp"><button id="prev" aria-label="Trang trước">‹</button><span id="pno">1</span><button id="next" aria-label="Trang sau">›</button></div>
@@ -133,6 +137,13 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 <aside id="right" hidden><div class="tabs" id="rtabs"></div><div id="panel"></div></aside>
 </div></div>
 <div id="sel" hidden></div>
+<div id="player" hidden role="region" aria-label="Trình đọc to">
+<div id="pText" aria-live="off"></div>
+<div class="row">
+<button id="pPrev" aria-label="Câu trước">⏮</button><button id="pPlay" class="p">⏸ Tạm dừng</button><button id="pNext" aria-label="Câu sau">⏭</button>
+<select id="pRate" aria-label="Tốc độ"><option value="0.8">0.8×</option><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="1.8">1.8×</option></select>
+<select id="pVoice" aria-label="Giọng đọc"></select><span id="pInfo" class="mut"></span><button id="pClose" aria-label="Đóng">✕</button>
+</div></div>
 <div id="npop" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -218,32 +229,55 @@ function loadTess() {
     document.head.append(sc);
   });
 }
-async function ocrPdf(pdf, pages, id) {
-  const N = pdf.numPages, def = `1-${Math.min(N, 20)}`;
-  const ans = prompt(`Đây là sách scan (ảnh, chưa có chữ). Phần mềm sẽ nhận dạng chữ, mỗi trang mất vài giây.\nBạn muốn nhận dạng trang nào? Ví dụ 1-20 (sách có ${N} trang). Bấm Hủy để không làm.`, def);
-  if (ans === null) throw new Error("Sách scan chưa có chữ nên chưa đọc được. Mở lại và chọn trang cần nhận dạng.");
-  const m = ans.match(/(\d+)\s*[-–]?\s*(\d+)?/); if (!m) throw new Error("Khoảng trang không hợp lệ.");
-  let a = Math.max(1, +m[1]), b = Math.min(N, +(m[2] || m[1])); if (b < a) [a, b] = [b, a];
-  const todo = []; for (let n = a; n <= b; n++) { const c = store.get(`dbb:ocr_${id}_${n}`); if (c) pages[n - 1].blocks = layout(fakeTc(c, pages[n - 1].vp.height), pages[n - 1].vp); else todo.push(n); }
-  if (todo.length) {
-    status("Đang tải bộ nhận dạng chữ. Lần đầu cần tải dữ liệu tiếng Việt, có thể mất vài phút…");
+/* Nhận dạng từng trang khi cần, xếp hàng để chỉ chạy một trang một lúc */
+let ocrWorker = null, ocrChain = Promise.resolve();
+const hasText = p => p.blocks.reduce((n, b) => n + b.text.length, 0) >= 40;
+const needOcr = (doc, n) => !!doc.scan?.has(n);
+async function ocrPage(doc, n) {
+  const pg = doc.pages[n], key = `dbb:ocr_${doc.id}_${n + 1}`, vp = pg.vp;
+  let items = store.get(key);
+  if (!items) {
     await loadTess();
-    const worker = await Tesseract.createWorker("vie+eng", 1, { logger: m => { if (m.status && m.progress != null && m.status.includes("loading")) status(`Đang tải dữ liệu nhận dạng… ${Math.round(m.progress * 100)}%`); } });
-    try {
-      let k = 0;
-      for (const n of todo) {
-        status(`Đang nhận dạng chữ trang ${n} (${++k}/${todo.length}). Đừng đóng trang…`);
-        const pg = pages[n - 1], S = 2, vp = pg.vp, cv = document.createElement("canvas");
-        const pp = await pdf.getPage(n), v2 = pp.getViewport({ scale: S }); cv.width = v2.width; cv.height = v2.height;
-        await pp.render({ canvasContext: cv.getContext("2d"), viewport: v2 }).promise;
-        const { data } = await worker.recognize(cv);
-        const items = (data.words || []).filter(w => w.text.trim() && w.confidence >= 35).map(w => [w.text, w.bbox.x0 / S, w.bbox.y0 / S, w.bbox.x1 / S, w.bbox.y1 / S]);
-        store.set(`dbb:ocr_${id}_${n}`, items);
-        pg.blocks = layout(fakeTc(items, vp.height), vp);
-      }
-    } finally { await worker.terminate(); }
+    ocrWorker ||= await Tesseract.createWorker("vie+eng", 1);
+    const S = 2, cv = document.createElement("canvas"), pp = await doc.pdf.getPage(n + 1), v2 = pp.getViewport({ scale: S });
+    cv.width = v2.width; cv.height = v2.height;
+    await pp.render({ canvasContext: cv.getContext("2d"), viewport: v2 }).promise;
+    const { data } = await ocrWorker.recognize(cv);
+    items = (data.words || []).filter(w => w.text.trim() && w.confidence >= 35).map(w => [w.text, w.bbox.x0 / S, w.bbox.y0 / S, w.bbox.x1 / S, w.bbox.y1 / S]);
+    store.set(key, items);
   }
-  if (!pages.some(p => p.blocks.length)) throw new Error("Không nhận dạng được chữ ở các trang đã chọn. Thử trang khác hoặc file rõ nét hơn.");
+  pg.blocks = layout(fakeTc(items, vp.height), vp);
+}
+function ensureText(doc, n) {
+  if (!needOcr(doc, n)) return Promise.resolve();
+  const job = ocrChain.then(async () => {
+    if (!needOcr(doc, n) || D !== doc) return;
+    await ocrPage(doc, n);
+    doc.scan.delete(n);
+    markSkips(doc.pages);
+    if (D === doc) refresh(n);
+  });
+  ocrChain = job.catch(() => {});
+  return job;
+}
+async function autoOcr(doc) {
+  if (!doc.scan?.size) return;
+  const total = doc.scan.size, btn = $("ocrStop");
+  doc.ocrStopped = false; btn.hidden = false; btn.onclick = () => { doc.ocrStopped = true; btn.hidden = true; status("Đã dừng nhận dạng. Trang nào bạn dịch hoặc nghe sẽ được nhận dạng khi cần."); };
+  try {
+    for (const n of [...doc.scan]) {
+      if (D !== doc || doc.ocrStopped) return;
+      status(`Đang tự nhận dạng chữ: ${total - doc.scan.size}/${total} trang (chạy nền, cứ đọc tiếp).`);
+      await ensureText(doc, n);
+    }
+    if (D !== doc) return;
+    status(doc.pages.some(p => p.blocks.length) ? `Đã nhận dạng xong ${total} trang.` : "Không nhận dạng được chữ nào. Hãy thử tệp rõ nét hơn.");
+    showTab(tab); remember();
+  } catch (e) { if (D === doc) status("Không nhận dạng được chữ: " + e.message + ". Kiểm tra mạng rồi mở lại tệp."); }
+  finally {
+    if (D === doc) btn.hidden = true;
+    await ocrChain; if (ocrWorker && (D === doc || !D?.scan?.size)) { const w = ocrWorker; ocrWorker = null; ocrChain = ocrChain.then(() => w.terminate()).catch(() => {}); }
+  }
 }
 /* chuyển kết quả OCR thành dạng "textContent" giống pdf.js để dùng lại bộ dàn trang */
 function fakeTc(items, H) {
@@ -267,10 +301,12 @@ async function parseFile(file) {
     const tc = await page.getTextContent();
     pages.push({ page, vp, w: vp.width, h: vp.height, blocks: layout(tc, vp) });
   }
-  let ocr = false;
-  if (!pages.some(p => p.blocks.length)) { await ocrPdf(pdf, pages, id); ocr = true; }
+  // sách scan: phần lớn trang không có chữ thì tự nhận dạng những trang đó (chạy nền sau khi mở)
+  const empty = pages.flatMap((p, i) => hasText(p) ? [] : [i]);
+  const scan = new Set(empty.length * 2 >= pages.length ? empty : []);
+  for (const n of scan) { const c = store.get(`dbb:ocr_${id}_${n + 1}`); if (c) { pages[n].blocks = layout(fakeTc(c, pages[n].vp.height), pages[n].vp); scan.delete(n); } }
   markSkips(pages);
-  return { id, name: file.name, pdf, pages, ocr };
+  return { id, name: file.name, pdf, pages, scan };
 }
 
 /* Gom chữ thành dòng rồi thành khối, xử lý được trang 2 cột */
@@ -404,7 +440,7 @@ async function epubToHtml(buf) {
 async function openFile(file) {
   if (!file) return;
   try {
-    abort?.abort(); status("Đang đọc tệp…");
+    abort?.abort(); Reader.stop(); $("ocrStop").hidden = true; status("Đang đọc tệp…");
     const doc = await parseFile(file);
     const meta = await load("m_" + doc.id) || {};
     Object.assign(doc, { tr: [], notes: meta.notes || [], cards: meta.cards || [], ai: meta.ai || {}, keys: meta.keys || [], chat: [] });
@@ -414,8 +450,9 @@ async function openFile(file) {
     for (const i of ["mode", "expPdf", "peek", "dim"]) $(i).hidden = !!D.docx;
     fitWidth(); buildSide(); showTab("Tóm tắt");
     const done = D.tr.filter(Boolean).length;
-    status(D.ocr ? `${D.name} (sách scan): đã nhận dạng chữ ${D.pages.filter(p => p.blocks.length).length}/${D.pages.length} trang. Muốn nhận dạng thêm trang, hãy mở lại tệp này và chọn khoảng trang khác.` : D.book ? `${D.name}: ${D.pages.length} phần. Bôi đen chữ để tô màu, ghi chú hoặc nghe đọc.` : `${D.name}: ${D.pages.length} trang, đã dịch ${done}.` + (done ? "" : " Bấm “Dịch trang này”."));
+    status(D.book ? `${D.name}: ${D.pages.length} phần. Bôi đen chữ để tô màu, ghi chú hoặc nghe đọc.` : `${D.name}: ${D.pages.length} trang, đã dịch ${done}.` + (done ? "" : " Bấm “Dịch trang này”."));
     remember(lastBuf); lastBuf = null;
+    autoOcr(doc);
     const pos = await load(POS(doc.id));
     if (pos && pos.cur > 0 && D === doc) { if (pos.single && !D.docx) { single = true; $("single")?.setAttribute?.("aria-pressed", "true"); } setTimeout(() => { if (D === doc) { goPage(pos.cur); $("status").textContent += ` Đã mở lại ở trang ${pos.cur + 1}.`; } }, 300); }
   } catch (e) { status("Không mở được tệp: " + e.message); }
@@ -735,8 +772,10 @@ async function translate(list) {
   $("stop").hidden = false; $("trPage").disabled = $("trAll").disabled = true;
   try {
     await getEngine();
-    const todo = list.filter(n => !pageDone(n));
+    const doc = D, todo = list.filter(n => needOcr(doc, n) || !pageDone(n));
     for (const [k, n] of todo.entries()) {
+      if (needOcr(doc, n)) { status(`Đang nhận dạng chữ trang ${n + 1}…`); await ensureText(doc, n); }
+      if (signal.aborted || D !== doc) break;
       status(`Đang dịch trang ${n + 1} (${k + 1}/${todo.length}). `);
       await translatePage(n, signal);
       if (signal.aborted) break;
@@ -1175,13 +1214,112 @@ function onSelect() {
   h("div",{className:"sel-label"},"Tô màu"),pal,h("div",{className:"sel-actions"},act("Xóa highlight",remove,"sel-danger")),h("div",{className:"sel-result"}));
  bar.hidden=false;bar.style.left=Math.max(8,Math.min(rect.left,innerWidth-356))+"px";bar.style.top=Math.max(8,Math.min(rect.bottom+8,innerHeight-260))+"px";
 }
+/* ---------- đọc to (Web Speech API, giọng của trình duyệt/máy) ---------- */
+const viVoices = () => window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^vi/i.test(v.lang)) : [];
+const pickVoice = () => { const all = viVoices(), saved = store.get("voice"); return all.find(v => v.voiceURI === saved) || all.find(v => v.localService) || all[0]; };
+// tách theo câu (không cắt số thập phân), câu quá dài thì cắt ở dấu phẩy hoặc khoảng trắng
+function sayParts(text) {
+  const clean = text.replace(/https?:\/\/\S+/g, "").replace(/\[\s*\d+(\s*[-–,]\s*\d+)*\s*\]/g, "");
+  const out = [];
+  for (let s of clean.split(/(?<=[.!?;])\s+/)) {
+    while (s.length > 200) { let i = s.lastIndexOf(", ", 200); if (i < 60) i = s.lastIndexOf(" ", 200); if (i < 1) i = 199; out.push(s.slice(0, i + 1).trim()); s = s.slice(i + 1); }
+    if (/[\p{L}\p{N}]/u.test(s)) out.push(s.trim());
+  }
+  return out;
+}
+function utter(text) {
+  const u = new SpeechSynthesisUtterance(text), v = pickVoice();
+  u.lang = "vi-VN"; if (v) u.voice = v; u.rate = +(store.get("rate") || 1); return u;
+}
+const noVoice = "Máy chưa có giọng tiếng Việt; hãy cài thêm trong phần chuyển văn bản thành giọng nói của hệ điều hành.";
 function speak(text) {
   if (!window.speechSynthesis) return status("Trình duyệt này không hỗ trợ đọc thành tiếng.");
-  speechSynthesis.cancel();
-  const v = speechSynthesis.getVoices().find(x => /^vi/i.test(x.lang));
-  if (!v) status("Máy chưa có giọng tiếng Việt; hãy cài trong phần giọng đọc của hệ điều hành.");
-  for (const part of text.match(/[^.!?]{1,220}[.!?]?/g) || []) { const u = new SpeechSynthesisUtterance(part); u.lang = "vi-VN"; if (v) u.voice = v; u.rate = +(store.get("rate") || 1); speechSynthesis.speak(u); }
+  Reader.pause(); speechSynthesis.cancel();
+  if (!viVoices().length) status(noVoice);
+  for (const part of sayParts(text)) speechSynthesis.speak(utter(part));
 }
+const isVi = t => (t.match(/[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/gi) || []).length > (t.match(/\p{L}/gu) || []).length * .05;
+
+const Reader = (() => {
+  let doc = null, page = 0, items = [], i = 0, loaded = false, from = null, playing = false, token = 0, ctl = null, wake = null, current = null;
+  const readable = (b, t) => !b.mono && !b.formula && (!b.skip || isVi(t));
+  const halt = () => { token++; ctl?.abort(); window.speechSynthesis?.cancel(); };
+  const button = () => { $("pPlay").textContent = playing ? "⏸ Tạm dừng" : "▶ Đọc tiếp"; };
+  const lock = async on => { try { if (on) wake = await navigator.wakeLock?.request("screen"); else { await wake?.release(); wake = null; } } catch {} };
+  const mark = () => {
+    $("pages").querySelectorAll(".reading").forEach(e => e.classList.remove("reading"));
+    if (current) $("pages").querySelector(`[data-p="${current.page}"] [data-b="${current.b}"]`)?.classList.add("reading");
+  };
+  function follow() {
+    const el = $("pages").querySelector(`[data-p="${current.page}"] [data-b="${current.b}"]`), v = $("view").getBoundingClientRect(), r = el?.getBoundingClientRect();
+    if (!r || r.top < v.top || r.bottom > v.bottom - 120) goPage(current.page, current.b);
+    mark();
+  }
+  async function loadPage(n, signal) {
+    if (needOcr(doc, n)) { $("pText").textContent = `Đang nhận dạng chữ trang ${n + 1}…`; await ensureText(doc, n); }
+    const p = doc.pages[n], missing = p.blocks.some(b => !b.skip && doc.tr[n]?.[b.id] == null && !isVi(b.text));
+    if (missing) { $("pText").textContent = `Đang dịch trang ${n + 1} trước khi đọc…`; await getEngine(); await translatePage(n, signal); }
+    if (signal.aborted) return [];
+    return p.blocks.flatMap(b => { const t = norm((!b.skip && doc.tr[n]?.[b.id]) || b.text); return readable(b, t) ? sayParts(t).map(text => ({ page: n, b: b.id, text })) : []; });
+  }
+  async function run() {
+    halt(); const me = token; ctl = new AbortController(); const { signal } = ctl;
+    const stale = () => me !== token || D !== doc;
+    try {
+      while (i >= items.length) {
+        const next = loaded ? page + 1 : page;
+        if (next >= doc.pages.length) { pause(); $("pText").textContent = "Đã đọc hết bài."; return; }
+        const got = await loadPage(next, signal); if (stale()) return;
+        page = next; items = got; loaded = true;
+        i = from == null ? 0 : Math.max(0, got.findIndex(x => x.b >= from)); from = null;
+      }
+    } catch (e) { if (!stale() && e.name !== "AbortError") { pause(); $("pText").textContent = "Không chuẩn bị được trang này: " + e.message; } return; }
+    current = items[i]; follow();
+    $("pText").textContent = current.text; $("pInfo").textContent = `Trang ${current.page + 1}/${doc.pages.length}`;
+    const u = utter(current.text);
+    u.onend = () => { if (!stale()) { i++; run(); } };
+    u.onerror = e => { if (!stale() && !/interrupted|canceled/.test(e.error)) { pause(); status("Không đọc được (" + e.error + "). " + (viVoices().length ? "Thử chọn giọng khác." : noVoice)); } };
+    Reader.u = u; // giữ tham chiếu để trình duyệt không bỏ mất sự kiện onend
+    speechSynthesis.speak(u);
+  }
+  function play() { playing = true; button(); lock(true); run(); }
+  function pause() { if (!doc) return; playing = false; halt(); button(); lock(false); }
+  function stop() { pause(); doc = null; current = null; items = []; $("player").hidden = true; mark(); }
+  function start(n, blockId) {
+    if (!window.speechSynthesis) return status("Trình duyệt này không hỗ trợ đọc thành tiếng.");
+    stop(); doc = D; page = n; items = []; i = 0; loaded = false; from = blockId; $("player").hidden = false; $("pRate").value = String(store.get("rate") || 1); voices();
+    if (!viVoices().length) status(noVoice);
+    play();
+  }
+  function step(d) {
+    if (!loaded) return;
+    if (i + d < 0 && page > 0) { page--; items = []; i = 0; loaded = false; }
+    else i = Math.max(0, i + d);
+    playing ? run() : play();
+  }
+  function voices() {
+    const sel = $("pVoice"), list = viVoices(), v = pickVoice();
+    sel.replaceChildren(...(list.length ? list.map(x => h("option", { value: x.voiceURI, selected: x === v }, x.name + (x.localService ? "" : " (cần mạng)"))) : [h("option", {}, "Chưa có giọng Việt")]));
+  }
+  $("listenBtn").onclick = () => D && start(cur);
+  $("pPlay").onclick = () => playing ? pause() : play();
+  $("pPrev").onclick = () => step(-1);
+  $("pNext").onclick = () => step(1);
+  $("pClose").onclick = stop;
+  $("pRate").onchange = e => { store.set("rate", +e.target.value); if (playing) run(); };
+  $("pVoice").onchange = e => { store.set("voice", e.target.value); if (playing) run(); };
+  window.speechSynthesis?.addEventListener?.("voiceschanged", voices);
+  window.addEventListener("pagehide", () => window.speechSynthesis?.cancel());
+  // trang được vẽ lại thì tô sáng lại
+  new MutationObserver(mark).observe($("pages"), { childList: true, subtree: true });
+  // đang mở trình đọc: bấm vào đoạn nào thì đọc từ đoạn đó
+  $("pages").addEventListener("click", e => {
+    if (!doc || D !== doc || penMode || String(getSelection()).trim() || e.target.closest("mark[data-n], .pin")) return;
+    const blk = e.target.closest("[data-b]"), sec = blk?.closest("[data-p]"); if (!blk || !sec) return;
+    start(+sec.dataset.p, +blk.dataset.b);
+  });
+  return { start, stop, pause };
+})();
 
 /* ---------- xuất tệp ---------- */
 function download(filename, data) {
@@ -1192,6 +1330,7 @@ function download(filename, data) {
 }
 const stem = () => D.name.replace(/\.\w+$/, "") + " - tieng Viet";
 function needAll() {
+  if (D.scan?.size) { status(`Còn ${D.scan.size} trang chưa nhận dạng chữ. Chờ nhận dạng xong hoặc bấm “Dịch cả bài”.`); return D.scan.size; }
   const left = D.pages.filter((_, n) => !pageDone(n)).length;
   if (left) status(`Còn ${left} trang chưa dịch. Bấm “Dịch cả bài” trước khi tải.`);
   return left;
