@@ -1305,12 +1305,23 @@ const Reader = (() => {
     if (!r || r.top < v.top || r.bottom > v.bottom - 120) goPage(current.page, current.b);
     mark();
   }
+  // cột lề (thông tin tạp chí, liên hệ, trích dẫn), đầu trang, chân trang: không đọc
+  function aside(p) {
+    const wide = p.w ? p.blocks.filter(b => b.w > p.w * .45 && b.n > 1) : [];
+    const left = Math.min(...wide.map(b => b.x)), right = Math.max(...wide.map(b => b.x + b.w));
+    return b => {
+      if (!p.w) return false;
+      const edge = b.n === 1 && b.text.length < 90 && (b.y + b.h < p.h * .06 || b.y > p.h * .94);
+      return edge || (wide.length > 0 && b.w < p.w * .34 && (b.x + b.w <= left + 5 || b.x >= right - 5));
+    };
+  }
   async function loadPage(n, signal) {
     if (needOcr(doc, n)) { $("pText").textContent = `Đang nhận dạng chữ trang ${n + 1}…`; await ensureText(doc, n); }
     const p = doc.pages[n], missing = p.blocks.some(b => !b.skip && doc.tr[n]?.[b.id] == null && !isVi(b.text));
     if (missing) { $("pText").textContent = `Đang dịch trang ${n + 1} trước khi đọc…`; await getEngine(); await translatePage(n, signal); }
     if (signal.aborted) return [];
-    return p.blocks.flatMap(b => { const t = norm((!b.skip && doc.tr[n]?.[b.id]) || b.text); return readable(b, t) ? sayParts(t).map(text => ({ page: n, b: b.id, text })) : []; });
+    const skipSide = aside(p);
+    return p.blocks.filter(b => !skipSide(b)).flatMap(b => { const t = norm((!b.skip && doc.tr[n]?.[b.id]) || b.text); return readable(b, t) ? sayParts(t).map(text => ({ page: n, b: b.id, text })) : []; });
   }
   async function run() {
     halt(); const me = token; ctl = new AbortController(); const { signal } = ctl;
