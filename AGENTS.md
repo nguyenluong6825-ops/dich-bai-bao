@@ -4,7 +4,8 @@
 1. Trước khi làm: đọc file này và `git log --oneline -10`.
 2. Nhận việc mới: ghi vào "Đang làm" (yêu cầu, các bước) **rồi commit + push trước khi sửa code**.
 3. Xong mỗi bước nhỏ: cập nhật file này, commit + push. Không đợi sắp hết token mới ghi.
-4. Việc dở dang thì push lên nhánh riêng, ghi tên nhánh ở đây (trên main). Chỉ gộp vào main khi chủ repo đồng ý.
+4. Nếu thấy bất kỳ dấu hiệu sắp hết token / hạn mức / ngữ cảnh: **ngưng làm tiếp**, ghi ngay vào "Đang làm" (đã xong gì, còn gì, bước kế tiếp), commit + push.
+5. Việc dở dang thì push lên nhánh riêng, ghi tên nhánh ở đây (trên main). Chỉ gộp vào main khi chủ repo đồng ý.
 
 ## Dự án
 - App web dịch bài báo khoa học Anh → Việt. Toàn bộ code nằm trong `index.html`, không cần build.
