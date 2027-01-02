@@ -382,27 +382,29 @@ async function openFile(file) {
 
 /* ---------- sách: kho miễn phí (Wikisource tiếng Việt) và thêm bằng link ---------- */
 const WS = "https://vi.wikisource.org/w/api.php";
-const wsGet = async p => { const r = await fetch(WS + "?" + new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...p })); if (!r.ok) throw new Error("Wikisource trả lỗi " + r.status); return r.json(); };
+const WB = "https://vi.wikibooks.org/w/api.php";
+const wsGet = async (p, api = WS) => { const r = await fetch(api + "?" + new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...p })); if (!r.ok) throw new Error("Wikisource trả lỗi " + r.status); return r.json(); };
 function wsHtml(html) { const d = new DOMParser().parseFromString(html, "text/html"); d.querySelectorAll(".toc,#toc,.noprint,.ws-noexport,.navbox,.metadata,.mw-empty-elt,.mw-references-wrap sup").forEach(x => x.remove()); return stripBook(d).body.innerHTML; }
-async function wsOne(title) { const j = await wsGet({ action: "parse", page: title, prop: "text", redirects: "1", disableeditsection: "1" }); if (j.error) throw new Error(j.error.info || "Không có trang này."); return { title: j.parse.title, html: wsHtml(j.parse.text) }; }
-async function wsBook(title) {
-  status("Đang lấy “" + title + "” từ Wikisource…");
-  const subs = ((await wsGet({ action: "query", list: "allpages", apprefix: title + "/", apnamespace: "0", aplimit: "200" })).query?.allpages || []).map(x => x.title);
-  let main = null; try { main = await wsOne(title); } catch (e) { if (!subs.length) throw e; }
+async function wsOne(title, api = WS) { const j = await wsGet({ action: "parse", page: title, prop: "text", redirects: "1", disableeditsection: "1" }, api); if (j.error) throw new Error(j.error.info || "Không có trang này."); return { title: j.parse.title, html: wsHtml(j.parse.text) }; }
+async function wsBook(title, api = WS) {
+  const src = api === WB ? "Wikibooks tiếng Việt (vi.wikibooks.org)" : "Wikisource tiếng Việt (vi.wikisource.org)";
+  status("Đang lấy “" + title + "”…");
+  const subs = ((await wsGet({ action: "query", list: "allpages", apprefix: title + "/", apnamespace: "0", aplimit: "200" }, api)).query?.allpages || []).map(x => x.title);
+  let main = null; try { main = await wsOne(title, api); } catch (e) { if (!subs.length) throw e; }
   const textLen = main ? norm(h("div", { innerHTML: DOMPurify.sanitize(main.html) }).textContent).length : 0;
   const parts = [`<h1>${esc(main?.title || title)}</h1>`];
   if (main && (!subs.length || textLen > 3000)) parts.push(main.html);
   let done = 0;
   const got = new Array(subs.length);
-  const worker = async () => { while (done < subs.length) { const i = done++; try { got[i] = await wsOne(subs[i]); } catch { got[i] = null; } status(`Đang lấy “${title}”: ${Math.min(i + 1, subs.length)}/${subs.length} phần…`); } };
+  const worker = async () => { while (done < subs.length) { const i = done++; try { got[i] = await wsOne(subs[i], api); } catch { got[i] = null; } status(`Đang lấy “${title}”: ${Math.min(i + 1, subs.length)}/${subs.length} phần…`); } };
   await Promise.all([worker(), worker(), worker(), worker()]);
   got.forEach((g, i) => { if (g) parts.push(`<h2>${esc(subs[i].slice(title.length + 1))}</h2>` + g.html); });
-  parts.push(`<p>Nguồn: Wikisource tiếng Việt (vi.wikisource.org), “${esc(title)}”.</p>`);
+  parts.push(`<p>Nguồn: ${src}, “${esc(title)}”.</p>`);
   return new File(["<!doctype html><meta charset=utf-8><body>" + parts.join("\n")], title.replace(/[\\/:*?"<>|]/g, " ") + ".html", { type: "text/html" });
 }
 async function addFromLink(raw) {
   const url = raw.trim(); if (!/^https?:\/\//i.test(url)) throw new Error("Đường link phải bắt đầu bằng http:// hoặc https://");
-  const w = url.match(/vi\.wikisource\.org\/wiki\/([^?#]+)/i); if (w) return wsBook(decodeURIComponent(w[1]).replace(/_/g, " "));
+  const w = url.match(/vi\.(wikisource|wikibooks)\.org\/wiki\/([^?#]+)/i); if (w) return wsBook(decodeURIComponent(w[2]).replace(/_/g, " "), w[1] === "wikibooks" ? WB : WS);
   let r; try { r = await fetch(url); } catch { const e = new Error("NOCORS"); e.nocors = true; throw e; }
   if (!r.ok) throw new Error("Trang trả lỗi " + r.status);
   const blob = await r.blob(), ct = r.headers.get("content-type") || "";
@@ -410,7 +412,18 @@ async function addFromLink(raw) {
   if (!/\.(pdf|docx|epub|txt|html?)$/i.test(name)) name += /pdf/i.test(ct) ? ".pdf" : /epub/i.test(ct) ? ".epub" : /html/i.test(ct) ? ".html" : /text\/plain/i.test(ct) ? ".txt" : ".pdf";
   return new File([blob], name);
 }
-const BOOK_TIPS = ["Truyện Kiều", "Nam Cao", "Vũ Trọng Phụng", "Nguyễn Trãi", "Tự Lực văn đoàn", "Ca dao", "Hồ Chí Minh", "Phan Bội Châu"];
+const BOOK_TOPICS = {
+  "Kinh tế": ["kinh tế", "kinh tế học", "tài chính", "thương mại", "kế toán"],
+  "Chính trị": ["chính trị", "nhà nước", "cách mạng", "tư tưởng"],
+  "Pháp luật": ["luật", "pháp luật", "hiến pháp"],
+  "Công nghệ": ["công nghệ", "tin học", "lập trình", "máy tính", "internet"],
+  "Nông nghiệp": ["nông nghiệp", "trồng trọt", "chăn nuôi", "cây trồng", "thú y"],
+  "Khoa học": ["khoa học", "vật lý", "hóa học", "sinh học", "toán học"],
+  "Lịch sử": ["lịch sử", "địa lý", "văn hóa"],
+  "Giáo dục": ["giáo dục", "học tập", "giáo trình"],
+  "Y học": ["y học", "sức khỏe", "dinh dưỡng"],
+  "Văn học": ["truyện", "thơ", "tiểu thuyết"]
+};
 function bookModal(tab = "kho") {
   const box = $("bookBox"), close = () => { box.hidden = true; };
   const open = async pr => { try { close(); const f = await pr; await openFile(f); } catch (e) { box.hidden = false; $("bookMsg").textContent = "Không mở được: " + e.message; } };
@@ -419,22 +432,24 @@ function bookModal(tab = "kho") {
   const body = h("div", { className: "libbox" });
   const noCors = url => { msg.replaceChildren("Trang này không cho phần mềm tải thẳng về. Bạn bấm nút dưới để mở trang tải, tải tệp về máy, rồi bấm “Chọn tệp” ở trên để thêm vào. ", h("button", { onclick: () => window.open(url, "_blank", "noopener") }, "Mở trang tải")); };
   if (tab === "kho") {
-    const q = h("input", { placeholder: "Tìm tên tác phẩm hoặc tác giả, ví dụ: Số đỏ", style: "flex:1;min-width:0" }), list = h("div", { className: "libbox" });
-    const find = async term => {
-      if (!term.trim()) return; q.value = term; list.replaceChildren(h("p", { className: "mut" }, "Đang tìm…"));
+    const q = h("input", { placeholder: "Hoặc gõ chủ đề, ví dụ: chăn nuôi heo", style: "flex:1;min-width:0" }), list = h("div", { className: "libbox" });
+    const find = async (term, label) => {
+      const words = typeof term === "string" ? [term] : term;
+      if (!words.join("").trim()) return; q.value = label || words[0]; list.replaceChildren(h("p", { className: "mut" }, "Đang tìm…"));
       try {
-        const j = await wsGet({ action: "query", list: "search", srsearch: term, srnamespace: "0", srlimit: "30" });
-        const seen = new Map(); for (const x of j.query.search) { const root = x.title.split("/")[0]; if (!seen.has(root)) seen.set(root, x.snippet.replace(/<[^>]+>/g, "").replace(/&[a-z#0-9]+;/g, " ")); }
-        list.replaceChildren(...(seen.size ? [...seen].map(([t, sn]) => h("button", { className: "libopen", onclick: () => open(wsBook(t)) }, h("span", { className: "libname" }, t), h("small", {}, sn.slice(0, 110)))) : [h("p", { className: "mut" }, "Không tìm thấy. Thử từ khóa khác.")]));
-      } catch (e) { list.replaceChildren(h("p", { className: "mut" }, "Không kết nối được Wikisource: " + e.message)); }
+        const jobs = []; for (const w of words) for (const [name, api] of [["Wikibooks", WB], ["Wikisource", WS]]) jobs.push(wsGet({ action: "query", list: "search", srsearch: w, srnamespace: "0", srlimit: "12" }, api).then(j => j.query.search.map(x => ({ name, api, title: x.title, sn: x.snippet.replace(/<[^>]+>/g, "").replace(/&[a-z#0-9]+;/g, " ") }))).catch(() => []));
+        const seen = new Map(); for (const x of (await Promise.all(jobs)).flat()) { const root = x.title.split("/")[0], k = x.name + root; if (!seen.has(k)) seen.set(k, { ...x, title: root }); }
+        const all = [...seen.values()].sort((a, b) => (a.name === "Wikibooks" ? -1 : 1) - (b.name === "Wikibooks" ? -1 : 1));
+        list.replaceChildren(...(all.length ? all.slice(0, 40).map(x => h("button", { className: "libopen", onclick: () => open(wsBook(x.title, x.api)) }, h("span", { className: "libname" }, x.title), h("small", {}, (x.name === "Wikibooks" ? "Giáo trình · " : "Văn bản · ") + x.sn.slice(0, 100)))) : [h("p", { className: "mut" }, "Chưa có sách chủ đề này trong kho miễn phí. Bạn có thể thêm sách của mình ở tab “Thêm sách của bạn”.")]));
+      } catch (e) { list.replaceChildren(h("p", { className: "mut" }, "Không kết nối được kho sách: " + e.message)); }
     };
     q.onkeydown = e => { if (e.key === "Enter") find(q.value); };
-    body.append(h("p", { className: "mut" }, "Sách tiếng Việt đã hết bản quyền hoặc được cho phép chia sẻ, lấy từ Wikisource. Tác phẩm chia chương được ghép lại thành một cuốn."),
+    body.append(h("p", { className: "mut" }, "Chọn một chủ đề để xem sách miễn phí. Nguồn: Wikibooks (giáo trình mở) và Wikisource (văn bản đã hết bản quyền). Sách chia chương được ghép thành một cuốn."),
       h("div", { className: "row" }, q, h("button", { className: "p", onclick: () => find(q.value) }, "Tìm")),
-      h("div", { className: "row" }, ...BOOK_TIPS.map(t => h("button", { onclick: () => find(t) }, t))), list);
+      h("div", { className: "row" }, ...Object.entries(BOOK_TOPICS).map(([t, ws]) => h("button", { onclick: () => find(ws, t) }, t))), list);
   } else {
     const fi = h("input", { type: "file", accept: ".pdf,.docx,.epub,.txt,.html,.htm", hidden: true }); fi.onchange = () => { if (fi.files[0]) open(Promise.resolve(fi.files[0])); };
-    const link = h("input", { placeholder: "Dán đường link sách (tệp PDF, EPUB… hoặc trang vi.wikisource.org)", style: "flex:1;min-width:0" });
+    const link = h("input", { placeholder: "Dán đường link sách (tệp PDF, EPUB… hoặc trang vi.wikisource.org hoặc vi.wikibooks.org)", style: "flex:1;min-width:0" });
     const go = () => { const u = link.value.trim(); msg.textContent = ""; addFromLink(u).then(async f => { close(); await openFile(f); }).catch(e => { if (e.nocors) noCors(u); else msg.textContent = e.message; }); };
     link.onkeydown = e => { if (e.key === "Enter") go(); };
     body.append(h("p", {}, "Thêm từ máy: PDF, DOCX, EPUB, TXT hoặc HTML."), h("div", { className: "row" }, h("button", { className: "p", onclick: () => fi.click() }, "Chọn tệp"), fi),
