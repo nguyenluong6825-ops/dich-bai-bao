@@ -12,12 +12,13 @@
 - Chủ dự án dùng tiếng Việt. Yêu cầu: miễn phí, không cần API key, không dùng chatbot/AI tạo sinh.
 
 ## Đang làm
-- "Nghe bài" đang đọc cả cột lề trước phần chính. Sửa trong `Reader` (`index.html`), nhánh `bo-qua-cot-le`. Đã sửa và thử xong (PDF giả lập), **chờ chủ repo đồng ý gộp**.
+- Không có việc dở dang.
 
 ## Đã xong (2027-01-02, đã ở main)
 - Nút "Nghe bài": đọc to cả bài bằng Web Speech API (`Reader` trong `index.html`).
 - Sách scan: tự nhận dạng chữ chạy nền (`ensureText`, `autoOcr`).
 - Ghi chú kiểu Excel (`showNoteEditor`, `showTip`); sửa lỗi khung ghi chú bị đóng ngay khi mở.
+- "Nghe bài" bỏ qua cột lề, đầu/chân trang (hàm `aside` trong `Reader`). Chưa xác nhận trên bài thật.
 
 ## Cần kiểm tra
 - Chủ dự án báo không ghi chú được (21:16, 2027-01-02). Lúc đó main chưa có bản sửa. Đã gộp, **chưa được xác nhận là chạy**.
