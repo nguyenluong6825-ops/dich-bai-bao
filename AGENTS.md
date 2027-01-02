@@ -12,7 +12,7 @@
 - Chủ dự án dùng tiếng Việt. Yêu cầu: miễn phí, không cần API key, không dùng chatbot/AI tạo sinh.
 
 ## Đang làm
-- "Nghe bài" đang đọc cả cột lề trước phần chính. Sửa trong `Reader` (`index.html`), nhánh `bo-qua-cot-le`. Bước: sửa → thử bằng PDF có cột lề và PDF 2 cột → hỏi chủ repo rồi mới gộp.
+- "Nghe bài" đang đọc cả cột lề trước phần chính. Sửa trong `Reader` (`index.html`), nhánh `bo-qua-cot-le`. Đã sửa và thử xong (PDF giả lập), **chờ chủ repo đồng ý gộp**.
 
 ## Đã xong (2027-01-02, đã ở main)
 - Nút "Nghe bài": đọc to cả bài bằng Web Speech API (`Reader` trong `index.html`).
